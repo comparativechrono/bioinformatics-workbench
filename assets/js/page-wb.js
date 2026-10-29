@@ -57,22 +57,39 @@
     store.remove('condaStack');
     await MG.project.restore(fs, [HOME, '/galaxy'], [[OLD_HOME, HOME]]);
     fs.cwd = HOME;
-    // the first visit: a folder of notebooks to start from (a file that is there already is left alone)
-    if (!store.get('seeded', false)) {
+    // (every change is kept in the browser from here on, including the notebooks copied in below: they were once
+    // copied before the watching began, so they were never kept, and they were gone the next time the page opened)
+    MG.project.watch(fs);
+    // the first visit: a folder of notebooks to start from (a file that is there already is left alone). The copying
+    // only counts as done once the copies are kept in the browser: if the page closes first (on the very first visit
+    // it reloads itself straight away), a notebook could not be downloaded, or the browser keeps no files (some
+    // private windows), the missing ones are copied again the next time the page opens. (2: copied again, on
+    // 29 October 2026, for everyone who had lost them; the copying that counted as done before was 'true')
+    const STARTERS_VERSION = 2;
+    const seeded = store.get('seeded', 0);
+    if ((seeded === true ? 1 : Number(seeded) || 0) < STARTERS_VERSION) {
+      const copied = [];
+      let failed = 0;
       for (const s of STARTERS) {
         const path = HOME + '/' + s.p;
         if (fs.exists(path)) continue;
         try {
           const r = await fetch(abs('data/starter/' + s.p.split('/').pop()));
-          if (r.ok) fs.writeText(path, await r.text());
+          if (r.ok) {
+            fs.writeText(path, await r.text());
+            copied.push(path);
+          } else failed++;
         } catch (e) {
-          /* offline: no starter */
+          failed++; // offline: copied next time
         }
       }
       fs.mkdirp(HOME + '/notebooks');
-      store.set('seeded', true);
+      const kept = () => copied.every((p) => MG.project.saved.get(p) === fs.entries.get(p));
+      if (!failed) {
+        if (!copied.length) store.set('seeded', STARTERS_VERSION);
+        else MG.project.flush().then(() => kept() && store.set('seeded', STARTERS_VERSION)).catch(() => {});
+      }
     }
-    MG.project.watch(fs);
     return fs;
   }
 
