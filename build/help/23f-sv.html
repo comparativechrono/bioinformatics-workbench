@@ -1,0 +1,100 @@
+<!-- id: h-sv | title: Structural variants: Delly | group: Terminal and programs | summary: Deletions, insertions, duplications, inversions, translocations and copy-number changes – from short reads, long reads and assemblies | keys: delly delly2 structural variant structural variation sv svs cnv copy number copy-number variant deletion insertion duplication tandem duplication inversion translocation breakend bnd breakpoint junction split read split-read discordant pair paired-end insert size read depth long reads nanopore ont pacbio assembly contig somatic tumour tumor normal control germline population genotype genotyping merge filter bcf vcf exclude sr lr asm cnv manta lumpy gridss sniffles cutesv cnvkit -->
+<h1><!--ICON:genome-->Structural variants: Delly</h1>
+<p class="lede">Structural variants are changes of 50 bases or more: deletions, insertions, duplications, inversions, and translocations that join two chromosomes. Short reads show them in three ways – pairs of reads that map too far apart or facing the wrong way, reads split across a breakpoint, and the depth of reads, which falls over a deletion and rises over a duplication. Long reads and assembled contigs span them whole. <b>Delly</b> uses all of these: <code>delly sr</code> for short reads, <code>delly lr</code> for long reads, <code>delly asm</code> for assemblies and <code>delly cnv</code> for copy number from read depth, while <code>delly merge</code> and <code>delly filter</code> bring the calls of many samples together and filter them.</p>
+<p>The examples work in a folder of your own: <button class="do" type="button" data-term-run="mkdir -p ~/sv && cd ~/sv">mkdir -p ~/sv &amp;&amp; cd ~/sv</button></p>
+
+<h2>The example data</h2>
+<p><code>/data/examples/sv/</code> holds a small invented genome – two random chromosomes, chr1 of 300,000 bases and chr2 of 100,000 – and reads in which five structural variants and two changes of copy number were planted. The data is synthetic, made to test Delly, so that every variant is clear-cut (its NOTICE.txt says how it was made). <code>truth.json</code> lists what was planted, in zero-based coordinates: the deletion's 503 bases run from 20,000 to 20,503, which in the one-based coordinates of VCF files and of samtools is 20,001 to 20,503.</p>
+<pre class="code" data-run="term"><code>jq -r '.variants[] | [.type, .chrom, .start, .end, .length, .chrom2] | @tsv' /data/examples/sv/truth.json
+jq -r '.cnv[] | [.chrom, .start, .end, .copyNumber] | @tsv' /data/examples/sv/truth.json
+samtools view -H /data/examples/sv/short.bam | grep '^@RG'</code></pre>
+<p>The deletion (DEL), an insertion of 103 bases (INS), a tandem duplication of 1,000 bases (DUP), a translocation joining chr1 to chr2 (BND, for "breakend") and an inversion of 6,500 bases (INV), then a region with one copy instead of two and one with three. Each BAM file is one sample, named in its read group (<code>SM:SHORT</code>): <code>short.bam</code> and <code>control.bam</code> hold short paired reads, <code>long.bam</code> long reads, <code>assembly.bam</code> assembled sequences and <code>cnv.bam</code> reads for copy number. Delly needs every BAM file sorted by position and indexed (the <code>.bai</code> files beside them), and the reference the reads were mapped to, with its index (<code>reference.fa.fai</code>).</p>
+
+<h2>Short reads: delly sr</h2>
+<p>Two kinds of reads in <code>short.bam</code> tell of the deletion. The fragments that were sequenced are about 400 bases long, but those that span the deletion map about 900 bases apart (column 9 of a SAM line, the length of the fragment), as the reference still has the 503 bases they lack; and some reads cross it, their alignment interrupted by a gap of 503 bases (<code>503D</code> in column 6, the CIGAR).</p>
+<pre class="code" data-run="term"><code>samtools view /data/examples/sv/short.bam chr1:19700-19800 | awk '$9 > 800' | cut -f 1-9 | head -3
+samtools view /data/examples/sv/short.bam chr1:19900-20000 | awk '$6 ~ /D/' | cut -f 1-6 | head -3</code></pre>
+<pre class="code" data-run="term"><code>delly sr -g /data/examples/sv/reference.fa -o short.bcf /data/examples/sv/short.bam
+bcftools query -f '%CHROM\t%POS\t%INFO/END\t%INFO/SVTYPE\t%INFO/SVLEN\t%INFO/PE\t%INFO/SR\t%FILTER[\t%GT]\n' short.bcf</code></pre>
+<p>Delly first learns how the library was made: <code>Sample:SHORT,ReadSize=150,Median=400,MAD=9</code> – reads of 150 bases from fragments of 400 (the median), which vary little (MAD, the median absolute deviation, is 9). A pair that maps much further apart than that is "discordant": there are 13 here. Delly groups the discordant pairs and split reads that agree, puts the breakpoints in place with the split reads, and genotypes each variant from the reads that support it and those that support the reference.</p>
+<p>One call: a deletion (DEL) on chr1, which VCF writes from 19,999 – the base before the deleted ones – to 20,503, supported by 13 pairs (PE) and 13 split reads (SR). It passes Delly's filters (PASS), with the genotype 0/1: one copy of chr1 carries it. Delly gives its length as 504 bases (SVLEN −504) where 503 were removed. The two bases at one edge of the deletion are the same as the two at the other (the homology, HOMLEN=2), so the same deletion can be placed up to two bases further left; Delly moves its start one base to the left, but not its end. From the assembly below, Delly gives the length as 503.</p>
+<pre class="code" data-run="term"><code>bcftools query -f '%ID\t%INFO/CT\t%INFO/HOMLEN\t%INFO/CIPOS\t%QUAL[\t%GT %GQ %DR %DV %RR %RV]\n' short.bcf</code></pre>
+<p>CT, the connection type, says which ends were joined: <code>3to5</code>, the 3′ end of one stretch to the 5′ end of the next, is a deletion (5to5 and 3to3 are the two junctions of an inversion). CIPOS is the uncertainty of the start (±4 bases), QUAL the quality of the call and GQ that of the genotype. DR and DV count the high-quality pairs of the reference and of the variant (9 and 13), RR and RV the reads across the junction (8 and 13) – about half for each allele, hence 0/1.</p>
+<p><code>-o</code> writes BCF – a binary, compressed form of VCF – and its index, <code>short.bcf.csi</code>, whatever the file is called. bcftools reads it (<code>bcftools view short.bcf</code> shows it as VCF). Without <code>-o</code>, Delly writes VCF to its output:</p>
+<pre class="code" data-run="term"><code>delly sr -g /data/examples/sv/reference.fa /data/examples/sv/short.bam > short.vcf
+grep -v '^##' short.vcf | cut -f 1-7</code></pre>
+<p>The ALT allele <code>&lt;DEL&gt;</code> is symbolic: the deleted sequence is not written out, and END says where the deletion ends.</p>
+<pre class="code" data-run="term"><code>cat /data/examples/sv/exclude.tsv
+delly sr -g /data/examples/sv/reference.fa -x /data/examples/sv/exclude.tsv /data/examples/sv/short.bam | grep -v '^#' | wc -l</code></pre>
+<p><code>-x FILE</code> leaves out the regions that FILE lists (a chromosome, a start and an end on each line). On a real genome one leaves out centromeres, telomeres and other repeats, where reads map poorly – they slow Delly down and give false calls, and Delly's authors provide such files for the human genome. Here the region holds the deletion, so nothing is left: 0 calls.</p>
+
+<h2>A tumour and its control: somatic variants</h2>
+<pre class="code" data-run="term"><code>delly sr -g /data/examples/sv/reference.fa -o pair.bcf /data/examples/sv/short.bam /data/examples/sv/control.bam
+bcftools query -f '%CHROM\t%POS\t%INFO/SVTYPE[\t%SAMPLE=%GT]\n' pair.bcf
+printf 'SHORT\ttumor\nCONTROL\tcontrol\n' > samples.tsv
+delly filter -f somatic -s samples.tsv -o somatic.bcf pair.bcf
+bcftools query -f '%CHROM\t%POS\t%INFO/SVTYPE\t%FILTER[\t%SAMPLE=%GT]\n' somatic.bcf</code></pre>
+<p>Given two samples, <code>delly sr</code> calls them together and genotypes each call in both: SHORT 0/1, CONTROL 0/0. Take SHORT for a tumour and CONTROL for normal tissue of the same person. <code>delly filter -f somatic</code> keeps the variants that the tumour has and its control has not – enough reads for them in the tumour, none in the control (<code>--controlcont</code> 0). <code>samples.tsv</code> names each sample as in the VCF's header, and says tumor or control. The deletion passes: in these samples it is somatic.</p>
+
+<h2>Long reads: delly lr</h2>
+<pre class="code" data-run="term"><code>delly lr -y ont -w 500 -g /data/examples/sv/reference.fa -o long.bcf /data/examples/sv/long.bam
+bcftools query -f '%CHROM\t%POS\t%ID\t%INFO/SVTYPE\t%INFO/SVLEN\t%INFO/SR\t%FILTER[\t%GT]\n' long.bcf</code></pre>
+<p>Long reads – Oxford Nanopore (<code>-y ont</code>) or PacBio (<code>-y pb</code>) – are long enough to cross a variant whole, or to split across its breakpoints. All five planted variants are found, each from 13 reads (SR), each heterozygous. Delly makes a consensus of the reads at each breakpoint, and for deletions and insertions of up to 10,000 bases it writes their sequence:</p>
+<pre class="code" data-run="term"><code>bcftools view -H -i 'INFO/SVTYPE="INS"' long.bcf | cut -f 1-5
+bcftools query -i 'INFO/SVTYPE="BND"' -f '%CHROM\t%POS\t%ALT\t%INFO/CHR2\t%INFO/POS2\t%INFO/CT\n' long.bcf</code></pre>
+<p>The insertion's ALT is the base before it followed by the 103 inserted bases. The translocation is a breakend (BND) at chr2:40,000, and its ALT, <code>]chr1:109999]G</code>, says in VCF's notation that the sequence of chr1 up to 109,999 is joined to the G at chr2:40,000; CHR2 and POS2 say the same.</p>
+<p>Why <code>-w 500</code>? The consensus at a breakpoint is built from a window of the reference around it – 1,000 bases by default (<code>-w</code>, <code>--cons-window</code>), as long as the duplication here, which is then missed. Run the command without <code>-w 500</code> and the DUP is not in the output. Variants in real data, surrounded by real sequence, are found with the default window.</p>
+
+<h2>Assemblies: delly asm</h2>
+<pre class="code" data-run="term"><code>delly asm -w 500 -g /data/examples/sv/reference.fa -o asm.bcf /data/examples/sv/assembly.bam
+bcftools query -f '%CHROM\t%POS\t%INFO/SVTYPE\t%INFO/SVLEN\t%INFO/SR[\t%GT]\n' asm.bcf</code></pre>
+<p><code>assembly.bam</code> holds assembled sequences aligned to the reference – here a few thousand bases each, one across each variant; the contigs of a real assembly are aligned with <code>minimap2 -ax asm5</code>. <code>delly asm</code> finds four: the deletion, now 503 bases long, the insertion, the duplication and the inversion – not the translocation, which these few contigs do not make clear enough. <code>-y squashed</code> (the default) takes one alignment for each assembly; <code>-y diploid</code> takes the two haplotypes of a phased assembly, each aligned on its own, one BAM file each.</p>
+
+<h2>Copy number: delly cnv</h2>
+<pre class="code" data-run="term"><code>delly cnv -w 1000 --no-regional-gc --no-window-selection -g /data/examples/sv/reference.fa \
+    -c cnv.cov.gz -u cnv.seg.bed -o cnv.bcf /data/examples/sv/cnv.bam
+cat cnv.seg.bed
+bcftools query -f '%CHROM\t%POS\t%INFO/END\t%FILTER[\t%CN\t%RDCN]\n' cnv.bcf
+zcat cnv.cov.gz | head -3</code></pre>
+<p><code>delly cnv</code> counts the reads in windows along the whole genome, corrects the counts for the GC content and mappability of each window, and divides the genome into segments of the same copy number: <code>cnv.seg.bed</code> lists them, with the copy number that the depth gives in the last column – about 2 everywhere except 1.008 and 2.99. The calls (<code>cnv.bcf</code>) are the segments that differ from two copies: chr1:140,212–180,337 with one copy (CN 1) and chr1:220,492–260,491 with three. The planted regions were 140,001–180,000 and 220,001–260,000: windows of 1,000 bases put the edges within a few hundred bases of them. <code>-c</code> writes the depth of each window (<code>CNV_CN</code>, the copy number it gives) and <code>-u</code> the segments.</p>
+<p>The three options are for these synthetic reads. <code>-w 1000</code> fixes the size of the windows (otherwise Delly chooses it from the depth); <code>--no-regional-gc</code> and <code>--no-window-selection</code> turn off parts of the GC correction that learn from the variation between windows, of which reads made at a perfectly even depth have none: without them, <code>delly cnv</code> finds nothing here. On a real whole genome, leave them out. Exomes and targeted sequencing are not supported. The depth and the segments along chr1, in Python:</p>
+<pre class="code" data-run="py"><code>import os
+import pandas as pd
+import matplotlib.pyplot as plt
+
+os.chdir(os.path.expanduser("~/sv"))
+cov = pd.read_csv("cnv.cov.gz", sep="\t")
+seg = pd.read_csv("cnv.seg.bed", sep="\t", header=None, names=["chr", "start", "end", "id", "cn"])
+chr1 = cov[cov["chr"] == "chr1"]
+fig, ax = plt.subplots(figsize=(7, 3))
+ax.plot((chr1["start"] + chr1["end"]) / 2000, chr1["CNV_CN"], ".", markersize=3, color="grey")
+for _, s in seg[seg["chr"] == "chr1"].iterrows():
+    ax.plot([s["start"] / 1000, s["end"] / 1000], [s["cn"], s["cn"]], color="crimson", linewidth=2)
+ax.set_xlabel("chr1 (kb)")
+ax.set_ylabel("copy number")
+ax.set_ylim(0, 4)
+plt.show()</code></pre>
+
+<h2>Many samples: sites, genotypes and the germline filter</h2>
+<p>For a population – many people, each sequenced on their own – Delly's authors suggest four steps: discover the variants of each sample; merge the calls of all samples into one set of sites (<code>delly merge</code>: variants of different samples that overlap become one site); genotype every sample at those sites (<code>-v sites.bcf</code>); and put the genotyped samples into one file with <code>bcftools merge</code>. <code>delly filter -f germline</code> then keeps the sites whose genotypes and read depths look like those of a real variant. Here with two samples:</p>
+<pre class="code" data-run="term"><code>delly sr -g /data/examples/sv/reference.fa -o control.bcf /data/examples/sv/control.bam
+delly merge -o sites.bcf short.bcf control.bcf
+delly sr -g /data/examples/sv/reference.fa -v sites.bcf -o short.geno.bcf /data/examples/sv/short.bam
+delly sr -g /data/examples/sv/reference.fa -v sites.bcf -o control.geno.bcf /data/examples/sv/control.bam
+bcftools merge -m id -O b -o merged.bcf short.geno.bcf control.geno.bcf && bcftools index merged.bcf
+delly filter -f germline -o germline.bcf merged.bcf
+bcftools query -f '%CHROM\t%POS\t%ID\t%INFO/SVTYPE\t%FILTER[\t%SAMPLE=%GT]\n' germline.bcf</code></pre>
+<p>One site, which passes: SHORT 0/1, CONTROL 0/0. The germline filter compares the read depth of the samples that carry a deletion or a duplication with that of the samples that do not: over a real deletion the carriers have fewer reads (at most 0.8 times as many, <code>--rddel</code>), over a duplication more (at least 1.2 times, <code>--rddup</code>). Over this deletion SHORT has 0.43 times the depth of CONTROL. With hundreds of samples the filter also tests Hardy–Weinberg equilibrium (<code>--hwe</code>) and collapses sites that are the same variant. It is made for populations: a single sample carries all its own variants and leaves nobody to compare with, so the depth counts as unchanged, and every deletion and duplication is removed – as it is from the long reads:</p>
+<pre class="code" data-run="term"><code>delly filter -l -f germline -o long.germline.bcf long.bcf
+bcftools query -f '%CHROM\t%POS\t%INFO/SVTYPE\t%FILTER[\t%GT]\n' long.germline.bcf</code></pre>
+<p>The insertion, the inversion and the translocation remain. For long reads, <code>delly merge</code> and <code>delly filter</code> take <code>-l</code>.</p>
+
+<h2>Here and on a computer</h2>
+<ul>
+  <li><code>delly sr</code>, <code>delly lr</code> … without other arguments list their options; <code>-t DEL</code> (or INS, DUP, INV, BND) looks for one type only. Delly's README has the workflows above and more – somatic copy-number changes, alternate alignments against other genomes (<code>delly lr -l</code>): <a href="https://github.com/dellytools/delly" target="_blank" rel="noopener">github.com/dellytools/delly</a>.</li>
+  <li>Delly runs here on one thread: <code>delly sr --threads N</code> (<code>-h N</code>) is left out, with a note. It has 2 GB of memory at most, with the files it reads: a region, a small genome or the example data, not a whole human genome.</li>
+  <li><code>delly sr -d FILE</code> writes the reads of each variant, with the chromosome of each read's mate. For a read without a mate on a chromosome – a single read, as the split reads of the example data are – Delly 2.8.2 reads that name from outside its list of chromosomes: built for Linux it stops there, and here it goes on, so that column cannot be trusted for such reads (the terminal says so). The calls are not affected, and <code>delly lr -d</code> has no such column.</li>
+</ul>
+<p>Delly 2.8.2 here was compiled to WebAssembly from its source by the genomics-wasm project, and gives the same calls, files and messages as Delly built for Linux from the same source (see <a href="#h-programs">Programs and versions</a>). In the Galaxy tab, the tools <b>Delly sr</b>, <b>lr</b>, <b>asm</b>, <b>cnv</b>, <b>merge</b> and <b>filter</b> (section Structural variants) run the same program.</p>
+
+<!--CITE: delly-->

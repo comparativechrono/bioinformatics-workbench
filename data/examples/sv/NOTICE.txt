@@ -1,0 +1,36 @@
+Notices for the files in this folder
+====================================
+
+Synthetic data for Delly: a small invented genome, reads that carry five structural variants and two changes of copy
+number, and a list of what was planted. Nothing here comes from a person, or from any other organism.
+
+  reference.fa, reference.fa.fai   two random chromosomes, chr1 (300,000 bases) and chr2 (100,000 bases), and the
+                                   index of the file
+  short.bam (+ .bai)               150-base paired reads of the whole genome (sample SHORT), sorted and indexed, with
+                                   13 pairs and 13 split reads across a deletion of 503 bases, chr1:20,001–20,503
+  control.bam (+ .bai)             the same reads of the reference without those of the deletion (sample CONTROL): a
+                                   "normal" sample to set beside SHORT
+  long.bam (+ .bai)                long reads (sample LONG): 13 molecules across each of five variants – the deletion,
+                                   an insertion of 103 bases after chr1:50,000, a tandem duplication of
+                                   chr1:79,001–80,000, an inversion of chr1:120,001–126,500 and a translocation that
+                                   joins chr1:110,000 to chr2:40,000 – and reads of the reference around them
+  assembly.bam (+ .bai)            five assembled sequences (sample ASSEMBLY) aligned to the reference, one across each
+                                   of the five variants (delly asm finds four of them: not the translocation)
+  cnv.bam (+ .bai)                 paired reads of the whole genome at an even depth (sample CNV), except for half as
+                                   many in chr1:140,001–180,000 (one copy instead of two) and one and a half times as
+                                   many in chr1:220,001–260,000 (three copies)
+  exclude.tsv                      one region, chr1:19,000–22,000, around the deletion: to try Delly's -x, which leaves
+                                   such regions out
+  truth.json                       what was planted, in zero-based, half-open coordinates (the deletion is
+                                   "start": 20000, "end": 20503)
+
+The files were made by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit e6e8e11:
+datasets/delly/common), with a deterministic generator (scripts/generate-delly-fixtures.py, pysam 0.23.3, seed
+280221), to test its WebAssembly build of Delly against Delly built natively. They are unchanged here
+(provenance.json lists them with their SHA-256). The project dedicates them to the public domain (CC0 1.0); its
+README and manifest of the data, and the generator, are in assets/vendor/licenses/genomics-wasm-build/.
+
+They are made to show how the program finds variants, not to look like a real genome: each variant was planted where
+nothing else happens, every read maps to one place only, and the regions of other copy numbers differ from the rest in
+their depth alone. Delly finds every variant here. On real data it misses some and reports others that are not there,
+and its filters, the exclusion of difficult regions and the depth of sequencing all matter.

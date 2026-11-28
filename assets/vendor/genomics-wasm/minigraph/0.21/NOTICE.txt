@@ -1,0 +1,28 @@
+minigraph 0.21 (r606) – minigraph
+Licence: MIT (LICENSE.txt), Heng Li and contributors; its klib headers keep their own MIT notices in the source archive.
+It is linked with zlib 1.3.1 (LICENSE.zlib). The loader is Emscripten's runtime (MIT and NCSA: LICENSE.emscripten).
+THIRD_PARTY_LICENSES.txt is genomics-wasm's summary; the "source archive" it mentions is in that project's package: it
+is GitHub's archive of the commit below. Upstream source: https://github.com/lh3/minigraph (tag v0.21, commit
+7e3e65c5e55a10e2968f32cef5c04eee9330521b; GitHub's archive of it, SHA-256
+c6f52a5692aeb83969045e4611f50d58a462830991106f727c1d70fbeb6b5d68). The changes made to minigraph:
+../../../licenses/genomics-wasm-build/tools/minigraph/browser.patch, explained in README.md there.
+
+Compiled to WebAssembly by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit
+e6e8e11; its minigraph port, 5f4bc66), with Emscripten 3.1.64 and WebAssembly SIMD, without threads. minigraph.mjs and
+minigraph.wasm are used here as that project's scripts built them (the build is described in
+../../../licenses/genomics-wasm-build/); built twice, they were the same byte for byte. The port's patch: minigraph runs
+its work serially on one thread (-t 1, its default here; any other number stops it, with status 2), prints sizes with
+the right format, uses 64-bit operations for the 64-bit words of its alignment code, where wasm32's long has 32 bits,
+and reads unaligned words with memcpy. Each command runs in a worker of its own (assets/js/threads-worker.mjs), in any
+page: minigraph needs no cross-origin isolation. Its memory can grow to 2 GB.
+
+In the workbench's terminal: -t N is left out, with a note, where N is not 1. minigraph is given the files that its
+arguments name. The CPU time and peak memory at the end of its messages are not measured in a browser (3 seconds and
+0 GB, whatever it did). Not here: gfatools and minigraph's scripts for k8 (mgutils.js and the others in the source).
+
+Checked against minigraph built natively from the same source (genomics-wasm's comparison: 20 of 20 cases in Node.js 22
+and in Chromium, against the unchanged native program and the native program with the port's changes – graphs built,
+mappings to graphs and to sequences, bubble calls, compressed and piped input, and the commands that must fail), and in
+the workbench, against the unchanged native program, with the example data (data/examples/pangenome): every command of
+the help page Pangenome graphs and more – the same graphs, GAF, PAF and calls, byte for byte, and the same messages but
+for the times.

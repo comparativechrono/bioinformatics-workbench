@@ -1,0 +1,44 @@
+Notices for the files in this folder
+====================================
+
+Sequences and graphs for minigraph: the mitochondrial genomes of three apes, which minigraph's own tests use, and a
+small synthetic region whose variants are known.
+
+Real sequences, from the source code of minigraph 0.21 (https://github.com/lh3/minigraph, commit 7e3e65c, test/),
+unchanged and under their own names:
+
+  MT-human.fa     the human mitochondrial genome, 16,569 bases: NCBI RefSeq NC_012920.1 (the revised Cambridge
+                  Reference Sequence), base for base
+  MT-chimp.fa     the chimpanzee's (Pan troglodytes), 16,548 bases: RefSeq NC_001643.1, begun at another point of
+                  the circle (its base 15,986 comes first) and without six bases, TACACA, that the record has after the
+                  563rd base from there
+  MT-orangA.fa    the Sumatran orangutan's (Pongo abelii), 16,499 bases: RefSeq NC_002083.1, begun at its base 16,026
+  MT.gfa          the small graph of minigraph's examples, in rGFA: the human genome in six segments and two segments
+                  labelled as the orangutan's (one of them entered reversed), with a link that skips a segment and one
+                  that repeats one
+
+minigraph is under the MIT licence (../../../assets/vendor/genomics-wasm/minigraph/0.21/LICENSE.txt), and these files
+are part of its source code. The sequences are those of NCBI's records (NCBI places no restrictions on the use of
+its data). Mitochondrial genomes are circular: where a sequence begins is a convention, which is why two of these
+start elsewhere than their records do.
+
+Synthetic sequences (SYNTHETIC: random bases, not of any organism), from the genomics-wasm project
+(https://github.com/comparativechrono/genomics-wasm, commit e6e8e11: datasets/minigraph/minigraph), unchanged:
+
+  reference.fa    a random sequence of 34,629 bases
+  insertion.fa    the same with 907 bases inserted after its base 10,003
+  deletion.fa     the same without its bases 23,212–24,620 (1,409 bases)
+  combined.fa     both changes at once
+  reverse.fa      combined.fa, reverse-complemented
+  noisy.fa        reference.fa with 20 substitutions (truth.json lists where)
+  queries.fa      the six sequences above in one file
+  graph.gfa       a graph of the region, written by hand: the reference in five segments (A to E) and the inserted
+                  sequence (I), so that A-I-B (the insertion) and C-D-E (the deletion: from C straight to E) are bubbles
+  truth.json      the lengths, positions and paths of all of these, in zero-based coordinates
+
+The project made them with a deterministic generator (scripts/generate-minigraph-fixtures.py), to test its
+WebAssembly build of minigraph against minigraph built natively, and dedicates them to the public domain (CC0 1.0).
+Its README and manifest of the data, and the generator, are in assets/vendor/licenses/genomics-wasm-build/.
+
+They are small, for learning how the program works: two structural variants in 35,000 bases, and three genomes of
+about 16,500 bases, are a long way from the pangenome of a species.

@@ -1,10 +1,10 @@
 /* Real, pinned programs compiled to WebAssembly (Biowasm builds; Bowtie 2, diff and cmp built for
  * this practical; BWA, BWA-MEM2, HISAT2, FreeBayes, StringTie, kallisto, mosdepth, featureCounts, Salmon, Cutadapt,
- * MACS3, LoFreq, SomaticSniper, Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools and PLINK 2 from the genomics-wasm
- * ports). One shared filesystem backs the terminal and the AI agent. Pipes use byte-preserving temporary files (run one
+ * MACS3, LoFreq, SomaticSniper, Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, Delly and minigraph from the
+ * genomics-wasm ports). One shared filesystem backs the terminal and the AI agent. Pipes use byte-preserving temporary files (run one
  * after another, not as concurrent processes). Aioli's local execIO patch binds real file descriptors and reports each
  * exit status. featureCounts, Salmon, PLINK 2, Cutadapt, MACS3, LoFreq, SomaticSniper, Strelka2's, Kraken2's and Bracken's
- * programs, Prodigal, HMMER and bustools run as genomics-wasm built them: each command in a worker of its own
+ * programs, Prodigal, HMMER, bustools, Delly and minigraph run as genomics-wasm built them: each command in a worker of its own
  * (threads-worker.mjs; python-worker.mjs for the Python
  * programs – Cutadapt, MACS3, Bracken's), with the files it needs, and what it writes comes back into the shared file system
  * (see execWorker). lofreq somatic and Strelka's runWorkflow.py are workflows of several such commands (somatic.js), and
@@ -82,8 +82,58 @@
     bustools:{name:'bustools',module:'bustools/0.45.1/bustools.mjs',outputs:()=>['-o','--output','-T','--temp']},
     // PLINK 2: threads even with --threads 1 (it reads its files on threads of their own), so a cross-origin isolated
     // page, as featureCounts and Salmon. Its inputs are often filesets named by a prefix: see plink2Flow
-    plink2:{name:'plink2',module:'plink2/2.0.0-b.1-dev/plink2.mjs',threads:true,outputs:()=>['--out','-out'],flow:()=>plink2Flow}
+    plink2:{name:'plink2',module:'plink2/2.0.0-b.1-dev/plink2.mjs',threads:true,outputs:()=>['--out','-out'],flow:()=>plink2Flow},
+    // Delly (structural variants and copy-number changes: delly sr, lr, asm, cnv, merge and filter) and minigraph
+    // (pangenome graphs: it builds them from assemblies and maps sequences to them): one thread each, in any page.
+    // Two commands of Delly read files that another file names: see dellyFlow
+    delly:{name:'delly',module:'delly/2.8.2/delly.mjs',outputs:a=>DELLY_OUTS[a[0]]||['-o','--outfile'],flow:a=>a[0]==='merge'||dellyAlt(a)!=null?dellyFlow:null},
+    minigraph:{name:'minigraph',module:'minigraph/0.21/minigraph.mjs',outputs:()=>['-o']}
   };
+  // Delly's options that name a file it writes, for each command: -o the calls (BCF, with its index NAME.csi); sr and
+  // lr -d the reads of each structural variant (compressed); cnv -c the read depth in windows, -u the segments,
+  // --statsfile its statistics
+  const DELLY_OUTS={sr:['-o','--outfile','-d','--dump'],lr:['-o','--outfile','-d','--dump'],asm:['-o','--outfile'],
+    cnv:['-o','--outfile','-c','--covfile','-u','--segmentation','--statsfile'],merge:['-o','--outfile'],filter:['-o','--outfile']};
+  // delly lr -l FILE (--alt-align FILE, -lFILE, --alt-align=FILE): its alternate alignments → FILE, or null
+  function dellyAlt(a){
+    if(a[0]!=='lr')return null;
+    for(let i=1;i<a.length;i++){
+      const x=a[i];
+      if(x==='--')break;
+      if(x==='-l'||x==='--alt-align')return a[i+1]!=null?a[i+1]:null;
+      const m=/^(?:--alt-align=|-l)(.+)$/.exec(x);
+      if(m)return m[1];
+    }
+    return null;
+  }
+  /* Two commands of Delly read files that another file names, and are given those files too, with their index files.
+     delly merge, given one file that is neither VCF nor BCF, takes it for a list of BCF files, one on each line; delly
+     lr -l FILE reads alternate alignments of the same reads – an alignment file and its reference on each line, with a
+     tab between them (a BAM file against another genome, or the GAF file of minigraph against its graph). Names that do
+     not start with / are in the working folder, for Delly as here. What Delly writes is looked for in the working
+     folder and in the folders of the files it is asked to write. */
+  async function dellyFlow(args,h){
+    const T={name:'delly',module:OWN_WORKER.delly.module},outs=OWN_WORKER.delly.outputs(args);
+    const named=[],lines=async p=>(await h.readText(h.abs(p))).split('\n').map(l=>l.replace(/\r$/,'')).filter(l=>l.trim());
+    const alt=dellyAlt(args);
+    if(alt!=null){if(h.isFile(h.abs(alt)))for(const l of await lines(alt))named.push(...l.split('\t').filter(Boolean));}
+    else for(let i=1;i<args.length;i++){
+      const a=args[i];
+      // (not the reference of -g, nor a file Delly is to write; a BCF or VCF file is no list)
+      if(/^-/.test(a)||outs.includes(args[i-1])||args[i-1]==='-g'||args[i-1]==='--genome'||/\.(bcf|vcf|vcf\.gz)$/i.test(a)||!h.isFile(h.abs(a)))continue;
+      const text=await h.readText(h.abs(a));
+      if(text.includes('\u0000')||text.charCodeAt(0)===0x1f)continue;
+      const l=text.split('\n').map(x=>x.replace(/\r$/,'')).filter(x=>x.trim());
+      if(l.length&&l.every(x=>h.isFile(h.abs(x))))named.push(...l);
+    }
+    // ('' between them: what the list names is not taken for the value of an option the arguments end with)
+    const files=await h.inputsOf([...args,...named.flatMap(n=>['',n])],outs);
+    const written=[];args.forEach((a,i)=>{if(i+1<args.length&&outs.includes(a))written.push(h.abs(args[i+1]));else{const m=/^(--[^=]+)=(.+)$/.exec(a);if(m&&outs.includes(m[1]))written.push(h.abs(m[2]));}});
+    const roots=[...new Set([h.cwd,...written.map(p=>p.slice(0,p.lastIndexOf('/'))||'/')])];
+    const r=await h.spawn(T,{args,thisProgram:'delly',files,roots,dirs:roots.filter(d=>d==='/'||h.isDir(d)),stdin:h.stdin});
+    if(r.error)throw new Error(r.error);
+    return {exitCode:r.exitCode,stdout:r.stdout,stderr:r.stderr,order:r.order||[],files:r.files,stdinPos:r.stdinPos};
+  }
   // HMMER 3.4: thirteen programs, a module each (the SIMD of WebAssembly stands in for SSE2: every browser of the last
   // years has it). Their options that name a file they write:
   const HMMER=['hmmbuild','hmmsearch','hmmscan','hmmpress','hmmfetch','hmmalign','hmmconvert','hmmemit','hmmstat','phmmer','jackhmmer','nhmmer','nhmmscan'];
@@ -210,7 +260,7 @@
     ready:false, loading:null, cli:null, pipeN:0, mountN:0,
     synced:new Map(), placed:new Map(), managed:new Set(), dirs:new Set(), gone:[], denied:[], refused:[],
     gen:0, kept:new Map(), keepN:0,
-    versions:{fastp:'0.20.1',minimap2:'2.22',bowtie2:'2.4.2',bwa:'0.7.19','bwa-mem2':'2.2.1',hisat2:'2.2.2',freebayes:'1.3.6',stringtie:'3.0.3',kallisto:'0.52.0',mosdepth:'0.3.14',featurecounts:'2.1.1',salmon:'2.8.0',cutadapt:'5.2',macs3:'3.0.5',lofreq:'2.1.5',somaticsniper:'1.0.5.0',strelka2:'2.9.10',kraken2:'2.17.2',bracken:'3.1',prodigal:'2.6.3',hmmer:'3.4',bustools:'0.45.1',plink2:'2.0.0-b.1-dev',samtools:'1.17',bcftools:'1.10',htslib:'1.17',seqtk:'1.4',bedtools:'2.31.0',jq:'1.7',gawk:'5.1.0',grep:'3.7',sed:'4.8',coreutils:'8.32',diffutils:'3.10',kalign:'3.3.1',muscle:'3.8.1551',fasttree:'2.1.11','seq-align':'2017.10.18',wgsim:'0.3.1-r13',gffread:'0.12.7',lastz:'1.04.52'},
+    versions:{fastp:'0.20.1',minimap2:'2.22',bowtie2:'2.4.2',bwa:'0.7.19','bwa-mem2':'2.2.1',hisat2:'2.2.2',freebayes:'1.3.6',stringtie:'3.0.3',kallisto:'0.52.0',mosdepth:'0.3.14',featurecounts:'2.1.1',salmon:'2.8.0',cutadapt:'5.2',macs3:'3.0.5',lofreq:'2.1.5',somaticsniper:'1.0.5.0',strelka2:'2.9.10',kraken2:'2.17.2',bracken:'3.1',prodigal:'2.6.3',hmmer:'3.4',bustools:'0.45.1',plink2:'2.0.0-b.1-dev',delly:'2.8.2',minigraph:'0.21',samtools:'1.17',bcftools:'1.10',htslib:'1.17',seqtk:'1.4',bedtools:'2.31.0',jq:'1.7',gawk:'5.1.0',grep:'3.7',sed:'4.8',coreutils:'8.32',diffutils:'3.10',kalign:'3.3.1',muscle:'3.8.1551',fasttree:'2.1.11','seq-align':'2017.10.18',wgsim:'0.3.1-r13',gffread:'0.12.7',lastz:'1.04.52'},
     apath(abs) { return ROOT+abs; },
     ensure(status) {
       if(this.ready)return Promise.resolve(this.cli);
@@ -1077,7 +1127,10 @@
     // (bustools sort -t: threads; bustools count -t is a file of transcript names)
     bustools:{short:'-t',long:'--threads',one:v=>v==='1',when:a=>a[0]==='sort',why:'in the browser bustools sorts on one thread'},
     // (HMMER without threads has no --cpu at all: the option goes, whatever its value)
-    ...Object.fromEntries(HMMER.map(p=>[p,{long:'--cpu',one:()=>false,why:'in the browser HMMER runs on one thread'}]))
+    ...Object.fromEntries(HMMER.map(p=>[p,{long:'--cpu',one:()=>false,why:'in the browser HMMER runs on one thread'}])),
+    // (delly sr -h N is --threads N: Delly's help is -? or --help. Its other commands have no threads)
+    delly:{short:'-h',long:'--threads',one:v=>v==='1',when:a=>a[0]==='sr',why:'in the browser Delly runs on one thread'},
+    minigraph:{short:'-t',one:v=>v==='1',why:'in the browser minigraph runs on one thread'}
   };
   function oneThread(name,args,io){
     const t=THREADS[name];
@@ -1158,6 +1211,8 @@
     bustools:['bustools','0.45.1',"bustools: single-cell RNA-seq – sorts, corrects and counts the BUS records of kallisto bus (cells × genes)","bustools sort -o sorted.bus /data/examples/singlecell/input.bus\nbustools correct -w /data/examples/singlecell/whitelist.txt -o corrected.bus sorted.bus\nbustools sort -o corrected.sorted.bus corrected.bus\nmkdir -p counts\nbustools count --genecounts -g /data/examples/singlecell/transcripts-to-genes.txt -e /data/examples/singlecell/matrix.ec \\\n    -t /data/examples/singlecell/transcripts.txt -o counts/cells_x_genes corrected.sorted.bus\nbustools inspect corrected.sorted.bus        bustools text -p corrected.sorted.bus | head\n\nA BUS file has a record for each molecule seen: the cell's barcode, the UMI, the equivalence class (the transcripts the\nread fits) and how often it was seen – kallisto bus writes it from single-cell reads. sort; correct (cell barcodes, against\nthe technology's list); count (cells × genes, in Matrix Market format, with .barcodes.txt and .genes.txt); inspect, text,\ncapture, allowlist, umicorrect, compress … – bustools COMMAND without arguments lists its options.\nOne thread here: sort -t N becomes -t 1, with a note; sort keeps 64 MB in memory by default, 1 GB at most (-m 4G becomes\n-m 64M)."],
     macs3:['macs3','3.0.5',"MACS3: finds peaks – where reads pile up more than chance and the control would put them – in ChIP-seq, ATAC-seq, CUT&RUN …","macs3 callpeak -t /data/examples/chipseq/CTCF_SE_ChIP_chr22_50k.bed.gz -c /data/examples/chipseq/CTCF_SE_CTRL_chr22_50k.bed.gz \\\n    -f BED -g 52000000 -n ctcf -B --outdir ctcf\nhead -3 ctcf/ctcf_peaks.narrowPeak     (the peaks: chromosome, start, end, name, score, strand, fold enrichment, -log10 p, -log10 q, summit)\nmacs3 bdgcmp -t ctcf/ctcf_treat_pileup.bdg -c ctcf/ctcf_control_lambda.bdg -m FE -o ctcf/ctcf_FE.bdg   (fold enrichment along the genome)\nigv --genome hg19 ctcf/ctcf_peaks.narrowPeak ctcf/ctcf_FE.bdg\nmacs3 callpeak -t chip.bam -c input.bam -f BAMPE -g hs -n sample      (paired reads: the fragments themselves, no model)\nmacs3 callpeak -t chip.bam -c input.bam -g hs --broad -n mark          (broad regions: histone marks)\nmacs3 hmmratac -i /data/examples/atacseq/yeast_SRR1822137_chrI.bedpe.gz -f BEDPE --randomSeed 12345 -n atac --outdir atac   (ATAC-seq)\n\n-t: the ChIP (treatment); -c: the control (input); -f: BED, BAM, BAMPE, BEDPE, FRAG … (AUTO, the default, does not find the\npaired formats); -g: the effective genome size – hs (human), mm (mouse), ce (worm), dm (fly) or a number; -n: the name of the\nfiles; --outdir: their folder; -B: the pile-ups as bedGraph files too; -q 0.05: the q-value of a peak (-p: a p-value instead);\n--nomodel --extsize 200: no model, every read extended to 200 bases. callpeak writes NAME_peaks.narrowPeak, NAME_peaks.xls\n(a tab-separated table), NAME_summits.bed and NAME_model.r (an R script: Rscript NAME_model.r draws NAME_model.pdf).\n\nThe commands: callpeak, hmmratac, bdgcmp, bdgpeakcall, bdgbroadcall, bdgopt, cmbreps, bdgdiff, filterdup, predictd, pileup,\nrandsample, refinepeak, callvar. macs3 COMMAND -h lists the options of a command.\nMACS3 is a Python program: each command starts the Python that comes with it, with NumPy, SciPy, scikit-learn and pandas,\nwhich takes a few seconds (the first time about 45 MB are loaded). It runs as one process (callvar -m N works through its N\nparts one after another) and keeps the reads in memory: a chromosome or a small genome, not a whole human experiment."],
     plink2:['plink2','2.0.0-b.1-dev',"PLINK 2: the genotypes of many people – quality control, allele frequencies, LD, kinship, association (GWAS) and scores","plink2 --vcf /data/examples/plink2/1kg-phase3-chr21.vcf.gz --make-pgen --out chr21   (PLINK's own files: chr21.pgen, .pvar, .psam)\nplink2 --pfile chr21 --freq --out chr21                    (allele frequencies: chr21.afreq)\nplink2 --pfile chr21 --missing --hardy --het --out qc      (missing calls, Hardy-Weinberg, heterozygosity)\nplink2 --pfile chr21 --maf 0.05 --indep-pairwise 50 5 0.2 --out ld      (LD pruning: ld.prune.in, ld.prune.out)\nplink2 --pfile chr21 --keep /data/examples/plink2/keep48.samples.txt --make-king-table --out king   (kinship)\nplink2 --vcf /data/examples/plink2/synthetic_glm.vcf --pheno /data/examples/plink2/synthetic_phenotypes.tsv \\\n    --pheno-name BINARY --covar /data/examples/plink2/synthetic_covariates.tsv --glm hide-covar --out assoc   (association)\nplink2 --help --glm                                         (what an option does)\n\nEach command writes NAME.log and the files of what it was asked for, named by --out NAME (plink2.* without --out).\n--pfile NAME reads NAME.pgen, NAME.pvar and NAME.psam; --bfile NAME the PLINK 1 files NAME.bed, NAME.bim and NAME.fam.\nPLINK 2 computes here on one thread, in 640 MiB of working memory: the terminal adds  --threads 1 --memory 640 require\nunless you give them (--threads 2 at most; --memory 640 to 1024). It needs a cross-origin isolated page, as featureCounts.\nNot in this build of PLINK 2, which has no LAPACK: --pca and --pheno-svd. Not here: --script and --rerun."],
+    delly:['delly','2.8.2',"Delly: structural variants – deletions, insertions, duplications, inversions and translocations – from short reads (sr), long reads (lr) and assemblies (asm), and copy-number changes from read depth (cnv); merges and filters the calls","delly sr -g /data/examples/sv/reference.fa -o short.bcf /data/examples/sv/short.bam    (short paired reads)\nbcftools query -f '%CHROM\\t%POS\\t%INFO/END\\t%INFO/SVTYPE\\t%INFO/SVLEN\\t%FILTER[\\t%GT]\\n' short.bcf   (a line per call)\ndelly sr -g /data/examples/sv/reference.fa /data/examples/sv/short.bam > short.vcf      (without -o: VCF)\ndelly lr -y ont -w 500 -g /data/examples/sv/reference.fa -o long.bcf /data/examples/sv/long.bam   (long reads: ont or pb)\ndelly asm -w 500 -g /data/examples/sv/reference.fa -o asm.bcf /data/examples/sv/assembly.bam     (assembled sequences)\ndelly cnv -w 1000 --no-regional-gc --no-window-selection -g /data/examples/sv/reference.fa \\\n    -c cnv.cov.gz -u cnv.seg.bed -o cnv.bcf /data/examples/sv/cnv.bam                (copy number, from read depth)\n\nA tumour and its control, called together, then filtered for what the tumour alone has:\ndelly sr -g /data/examples/sv/reference.fa -o pair.bcf /data/examples/sv/short.bam /data/examples/sv/control.bam\nprintf 'SHORT\\ttumor\\nCONTROL\\tcontrol\\n' > samples.tsv          (each sample's name, and tumor or control)\ndelly filter -f somatic -s samples.tsv -o somatic.bcf pair.bcf\n\nMany samples: delly sr … -o S.bcf for each sample; delly merge -o sites.bcf S1.bcf S2.bcf … (one list of sites);\ndelly sr … -v sites.bcf -o S.geno.bcf for each; bcftools merge -m id -O b -o all.bcf S1.geno.bcf …; and\ndelly filter -f germline -o germline.bcf all.bcf (lr, merge and filter with -l for long reads).\n\nDelly needs BAM or CRAM files sorted by position and indexed (.bai, .crai), and the reference they were mapped to, with\nits index (.fai). -o writes BCF, whatever the file is called, and its index NAME.csi – bcftools view NAME shows it as VCF;\nwithout -o, Delly writes VCF. -x FILE leaves out the regions that FILE lists (chromosome, start, end), as one does for\nthe centromeres and telomeres of real genomes. One thread here: delly sr --threads N (-h N) is left out, with a note.\nDelly has 2 GB of memory at most here: a region or a small genome, not a whole human one."],
+    minigraph:['minigraph','0.21',"minigraph: pangenome graphs – builds a graph of structural variants from assemblies, maps sequences and reads to it (GAF), and finds the path of each assembly through its bubbles","minigraph -cxggs -l10k /data/examples/pangenome/reference.fa /data/examples/pangenome/insertion.fa \\\n    /data/examples/pangenome/deletion.fa > region.gfa      (a graph: the first file, then what each of the others adds)\nminigraph -cxasm region.gfa /data/examples/pangenome/combined.fa > combined.gaf     (a sequence mapped to the graph)\nminigraph -cxasm --call -l10k region.gfa /data/examples/pangenome/combined.fa    (its path through each bubble: BED)\nminigraph -cx lr graph.gfa reads.fastq.gz > reads.gaf          (long reads; -x sr for short ones)\nminigraph /data/examples/pangenome/MT-human.fa /data/examples/pangenome/MT-orangA.fa    (sequence to sequence: PAF)\n\n-c: base alignment (recommended); -x: a preset – lr (noisy long reads, the default), asm (assemblies), sr (short\nreads) or ggs (to build a graph: each file after the first is an assembly). -l: the least length of an alignment that\ncan add to the graph (100k by default, 10k for these small examples); -L: the least length of a variant it adds (50).\nThe graph is rGFA: segments (S lines) with their sequence and where it came from – SN the sequence, SO the offset in it,\nSR its rank (0: the reference) – and links between them (L lines). A FASTA file can stand in for the graph.\nOne thread here: -t N is left out, with a note. Not here: gfatools and minigraph's k8 scripts (mgutils.js)."],
     freebayes:['freebayes','1.3.6','FreeBayes: haplotype-based variant caller – SNPs, indels and MNPs from aligned reads (BAM)','freebayes -f /data/examples/reads/reference.fa mapped.bam > freebayes.vcf\nfreebayes -f /data/examples/reads/reference.fa -r human_CYP2C19:11000-12500 mapped.bam    (one region: needs mapped.bam.bai – samtools index mapped.bam)\nfreebayes -f /data/examples/reads/reference.fa --min-alternate-count 3 --min-mapping-quality 20 mapped.bam > strict.vcf\n\nThe reads must be sorted by position (samtools sort); the reference needs its .fai index (samtools faidx).']
   };
   for(const [name,[program,version,summary,man]] of Object.entries(definitions))T[name]={version,summary,man:`${name} ${version} · compiled program, running in your browser\n\n${man}`,run:ctx=>{
@@ -1200,8 +1255,16 @@
       const gz=ctx.args.find((a,i)=>/\.gz$/.test(a)&&!(i&&HMMER_OUTS.includes(ctx.args[i-1]))&&ctx.fs.exists(ctx.fs.resolve(a))&&!ctx.fs.isDir(ctx.fs.resolve(a)));
       if(gz){here(name+' with a .gz file');ctx.err(`${name}: ${gz}: files compressed with gzip cannot be read here – HMMER starts gzip to read them, and a web page cannot start programs. Unpack it first:  gunzip -k ${gz}\n`);return 1;}
     }
+    // delly sr -d FILE (the reads of each variant): see DELLY_DUMP
+    if(name==='delly'&&ctx.args[0]==='sr'&&ctx.args.some(a=>a==='-d'||a==='--dump'||/^(-d.|--dump=)/.test(a))&&ctx.io&&ctx.io.note)ctx.io.note(DELLY_DUMP);
     return withArgs(ctx,oneThread(name,ctx.args,ctx.io),program);
   }};
+  /* Delly 2.8.2 writes, in the file of delly sr -d, the chromosome of each read's mate – for a split read whose mate is
+     on no chromosome (a single read) it reads it from before the start of its list of chromosomes (target_name[-1] in
+     coverage.h). Built for Linux, the program stops there with a segmentation fault (with the unchanged source and with
+     the port's changes, on any number of threads); in WebAssembly it reads whatever is there, and goes on. The calls
+     are the same as without -d. */
+  const DELLY_DUMP='delly sr -d: for a read whose mate is on no chromosome – a single read, as the split reads of the example data are – Delly 2.8.2 reads the name of the mate\'s chromosome from outside its list of chromosomes. On Linux it stops there with a segmentation fault; here it goes on, and the column matechr of such reads cannot be trusted. The calls are not affected.';
   // bustools sort -m SIZE (M or G at the end; a number below 128 without them is gigabytes, as bustools reads it)
   function bustoolsMemory(args,io){
     const bytes=v=>{const m=/^(\d+)([mMgG]?)$/.exec(v||'');if(!m)return null;const n=+m[1];return /[gG]/.test(m[2])?n*2**30:/[mM]/.test(m[2])?n*2**20:n<128?n*2**30:n;};

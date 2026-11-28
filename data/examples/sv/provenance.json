@@ -1,0 +1,115 @@
+{
+ "description": "Synthetic data for Delly 2.8.2: a random two-chromosome genome with five planted structural variants (a deletion, an insertion, a tandem duplication, an inversion and a translocation) and two regions of other copy numbers, as short paired reads, long reads, assembled sequences and reads for copy-number calling, with the list of what was planted. From the Delly fixtures of the genomics-wasm project.",
+ "genomicsWasm": {
+  "repository": "https://github.com/comparativechrono/genomics-wasm",
+  "commit": "e6e8e11c2a27b6b40393d38a6a07af6b0ef4f257",
+  "dataset": "datasets/delly (README.md, manifest.json) – copied to assets/vendor/licenses/genomics-wasm-build/datasets/delly/",
+  "generator": "scripts/generate-delly-fixtures.py (pysam 0.23.3 – HTSlib and SAMtools 1.21; xorshift32 seed 280221; byte-reproducible) – copied to assets/vendor/licenses/genomics-wasm-build/scripts/"
+ },
+ "licence": "CC0–1.0: the genomics-wasm project dedicates its Delly fixtures to the public domain (datasets/delly/README.md).",
+ "synthetic": true,
+ "files": {
+  "assembly.bam": {
+   "genomics-wasm file": "datasets/delly/common/assembly.bam",
+   "what": "five assembled sequences (sample ASSEMBLY), one across each variant",
+   "bytes": 5221,
+   "sha256": "56c6138a84f7758a0bb209963bf1525e198fd41e6a35b9ed57c799a4f14b223c",
+   "transformation": "Unchanged."
+  },
+  "assembly.bam.bai": {
+   "genomics-wasm file": "datasets/delly/common/assembly.bam.bai",
+   "what": "its index",
+   "bytes": 248,
+   "sha256": "085f53b8d6d8cbfad266f296c050a3db91fc8b72472a7fa70bcdaf2bbabbc1e1",
+   "transformation": "Unchanged."
+  },
+  "cnv.bam": {
+   "genomics-wasm file": "datasets/delly/common/cnv.bam",
+   "what": "paired reads of the whole genome (sample CNV): half the depth in chr1:140,001–180,000, one and a half times in chr1:220,001–260,000",
+   "bytes": 1669389,
+   "sha256": "b4d4a7a3271659111401532fba50a61618f998ceba5e0cee6262df128d2d02d1",
+   "transformation": "Unchanged."
+  },
+  "cnv.bam.bai": {
+   "genomics-wasm file": "datasets/delly/common/cnv.bam.bai",
+   "what": "its index",
+   "bytes": 1216,
+   "sha256": "4f1750bbdfe4bb1e06aaf34a953999e1700f805c6af07b43d00eeeedbc50eb6b",
+   "transformation": "Unchanged."
+  },
+  "control.bam": {
+   "genomics-wasm file": "datasets/delly/common/control.bam",
+   "what": "the reads of the reference without those of the deletion (sample CONTROL)",
+   "bytes": 676408,
+   "sha256": "2f2cc529af0c271784604ec15220c2ed705a2317eac9bf994b99b858d0c8383b",
+   "transformation": "Unchanged."
+  },
+  "control.bam.bai": {
+   "genomics-wasm file": "datasets/delly/common/control.bam.bai",
+   "what": "its index",
+   "bytes": 456,
+   "sha256": "3aac483a8a617fc2314fe009e2d1bd4d7e40222f21786a1a02483b7ca1e19dbe",
+   "transformation": "Unchanged."
+  },
+  "exclude.tsv": {
+   "genomics-wasm file": "datasets/delly/common/exclude.tsv",
+   "what": "one region around the deletion, chr1:19,000–22,000 (for -x)",
+   "bytes": 17,
+   "sha256": "d73dc6d543a7b3eff9bbcacde7fbb7c80eae15f0449917ae29935ca50bc3f928",
+   "transformation": "Unchanged."
+  },
+  "long.bam": {
+   "genomics-wasm file": "datasets/delly/common/long.bam",
+   "what": "long reads (sample LONG): 13 molecules across each of the five variants, and reads of the reference",
+   "bytes": 279507,
+   "sha256": "e6fb2aae70dded34501f71c777d2c0275734962a005faa7d308b14849e751bee",
+   "transformation": "Unchanged."
+  },
+  "long.bam.bai": {
+   "genomics-wasm file": "datasets/delly/common/long.bam.bai",
+   "what": "its index",
+   "bytes": 432,
+   "sha256": "7d9e17f241fa672c6df7e264bb27dc9bf6733f0d6dc31bf5bd868e63eaaa9790",
+   "transformation": "Unchanged."
+  },
+  "reference.fa": {
+   "genomics-wasm file": "datasets/delly/common/reference.fa",
+   "what": "two random chromosomes, chr1 (300,000 bases) and chr2 (100,000 bases)",
+   "bytes": 405012,
+   "sha256": "80f70331f3bd49292be115b79a559689919d3eba8d3414c7a008568065f28752",
+   "transformation": "Unchanged."
+  },
+  "reference.fa.fai": {
+   "genomics-wasm file": "datasets/delly/common/reference.fa.fai",
+   "what": "the index of reference.fa",
+   "bytes": 45,
+   "sha256": "04745f3f626622a18e080942de5e0abe509e37fd8ecd53303c72dcb286d492ea",
+   "transformation": "Unchanged."
+  },
+  "short.bam": {
+   "genomics-wasm file": "datasets/delly/common/short.bam",
+   "what": "150-base paired reads of the whole genome (sample SHORT), with 13 pairs and 13 split reads across the deletion chr1:20,001–20,503",
+   "bytes": 677273,
+   "sha256": "d36e0e68b299f7af0717490f14cb4b07117597e22c0f8c74215b7481fc5c4734",
+   "transformation": "Unchanged."
+  },
+  "short.bam.bai": {
+   "genomics-wasm file": "datasets/delly/common/short.bam.bai",
+   "what": "its index",
+   "bytes": 456,
+   "sha256": "902a724841ff85bc5ebbd64e1aeef09eefbcde9e574dd117bee01df8e89744c3",
+   "transformation": "Unchanged."
+  },
+  "truth.json": {
+   "genomics-wasm file": "datasets/delly/common/truth.json",
+   "what": "what was planted, in zero-based, half-open coordinates",
+   "bytes": 1472,
+   "sha256": "0964cf712189606b62e594ff2a4821b36b0b81ad1d1567fec54ee8ac740c7272",
+   "transformation": "Unchanged."
+  }
+ },
+ "left out": {
+  "long-primary-chr1.bam (+ .bai)": "the long reads with the primary and supplementary alignments of the translocation swapped: a test of a known limitation of Delly (it then misses the translocation)",
+  "malformed.bam": "ten bytes that are not a BAM file: a test of the error"
+ }
+}

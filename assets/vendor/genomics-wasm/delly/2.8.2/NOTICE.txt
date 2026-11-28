@@ -1,0 +1,39 @@
+Delly 2.8.2 – delly, with all six of its commands: sr, lr, asm, cnv, merge and filter
+Licence: BSD 3-Clause (LICENSE.delly), (C) 2012- European Molecular Biology Laboratory (EMBL). Delly contains code from
+Edlib (MIT: LICENSE.edlib) and credits arfer for its population statistics (MIT: LICENSE.arfer); THIRD_PARTY.md is
+genomics-wasm's account of both. It is linked with HTSlib 1.21 and the htscodecs 1.6.1 inside it (MIT and modified BSD:
+LICENSE.htslib, LICENSE.htscodecs), Boost 1.87.0 (filesystem, iostreams, program_options, a part of date_time and
+header-only libraries; Boost Software License 1.0: LICENSE.boost), zlib 1.3.1 (LICENSE.zlib), bzip2 1.0.8 (BSD-style:
+LICENSE.bzip2) and the liblzma of XZ Utils 5.4.6, which is in the public domain (COPYING.xz, which also names the GPL
+and LGPL texts of the other parts of XZ Utils: COPYING.GPLv2.xz, COPYING.GPLv3.xz, COPYING.LGPLv2.1.xz – those parts,
+its command-line tools and scripts, are not built). The loader is Emscripten's runtime (MIT and NCSA:
+LICENSE.emscripten). Upstream source: https://github.com/dellytools/delly (tag v2.8.2, commit
+4aac39489f2784262630fb7f18560706b4b14155; GitHub's archive of it, SHA-256
+96bcbc7701dbc038d8c06a09baa08bab5e27331baebb6c5369c0b792ec17fa3e). The release archives of the libraries, with their
+SHA-256, are listed in ../../../licenses/genomics-wasm-build/tools/delly/sources.lock.json. The changes made to Delly:
+../../../licenses/genomics-wasm-build/tools/delly/*.patch, explained in README.md there.
+
+Compiled to WebAssembly by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit
+e6e8e11: its Delly port), with Emscripten 3.1.64, without threads. delly.mjs and delly.wasm are used here as that
+project's scripts built them (the build is described in ../../../licenses/genomics-wasm-build/). The port's four
+patches: browser.patch – Delly runs its tasks one after another on one thread (sr accepts only --threads 1, its default
+here); identity.patch – read identities stay 64-bit, as on Linux, where wasm32 would make them 32-bit and confuse reads
+whose names collide; merge-cache.patch – the cache of tandem repeats in merge is keyed by the whole allele, not by a
+hash of it; cnv-phred.patch – intermediate CNV quality scores stay signed, as converting a negative number to an
+unsigned one is undefined and differs between machines. Each command runs in a worker of its own
+(assets/js/threads-worker.mjs), in any page: Delly needs no cross-origin isolation. Its memory can grow to 2 GB.
+
+In the workbench's terminal: delly sr --threads N (-h N) is left out, with a note, where N is not 1. Delly is given the
+files that its arguments name, with their index files (.bai, .csi, .fai …); for delly merge with a list of BCF files,
+and for delly lr -l (alternate alignments), also the files that the list names (assets/js/tools-wasm.js: dellyFlow). -o
+writes BCF and its index, NAME.csi; without -o, VCF goes to the standard output. delly sr -d FILE: for a read whose mate
+is on no chromosome, Delly 2.8.2 reads the name of the mate's chromosome from before the start of its list of
+chromosomes – built for Linux, with or without the port's patches, it stops there with a segmentation fault; here it
+goes on, and that column of FILE cannot be trusted for such reads. The terminal says so; the calls are not affected.
+
+Checked against Delly built natively from the same source (genomics-wasm's comparison: 23 of 23 cases in Node.js 22 and
+in Chromium, against the unchanged native program and the native program with the port's changes – discovery with short
+reads, long reads and assemblies, copy number, genotyping, merging, filtering, exclusion, and the commands that must
+fail), and in the workbench, against the unchanged native program, with the example data (data/examples/sv): every
+command of the help page Structural variants and more – the same BCF files and indexes, VCF, coverage and segments, byte
+for byte, and the same messages but for the times.

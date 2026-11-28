@@ -1429,6 +1429,37 @@
    "issue": "16",
    "pages": "e91",
    "doi": "10.1093/nar/gkz533"
+  },
+  "delly2012": {
+   "authors": [
+    "Rausch T",
+    "Zichner T",
+    "Schlattl A",
+    "Stütz AM",
+    "Benes V",
+    "Korbel JO"
+   ],
+   "year": 2012,
+   "title": "DELLY: structural variant discovery by integrated paired-end and split-read analysis",
+   "container": "Bioinformatics",
+   "volume": "28",
+   "issue": "18",
+   "pages": "i333-i339",
+   "doi": "10.1093/bioinformatics/bts378"
+  },
+  "minigraph2020": {
+   "authors": [
+    "Li H",
+    "Feng X",
+    "Chu C"
+   ],
+   "year": 2020,
+   "title": "The design and construction of reference pangenome graphs with minigraph",
+   "container": "Genome Biology",
+   "volume": "21",
+   "issue": "",
+   "pages": "265",
+   "doi": "10.1186/s13059-020-02168-z"
   }
  },
  "programs": {
@@ -1832,6 +1863,20 @@
    "refs": [
     "valente1998"
    ]
+  },
+  "delly": {
+   "name": "Delly",
+   "refs": [
+    "delly2012"
+   ],
+   "note": "The paper that Delly’s README gives as its citation (Delly 2.8.2)."
+  },
+  "minigraph": {
+   "name": "minigraph",
+   "refs": [
+    "minigraph2020"
+   ],
+   "note": "minigraph’s README names no paper to cite: this is the one that describes the program."
   }
  }
 }

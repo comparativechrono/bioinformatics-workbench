@@ -43,6 +43,7 @@
     ['stockholm', 'stockholm – a multiple alignment (Stockholm)', 'stockholm'],
     ['bus', 'bus – single-cell records of kallisto bus (binary BUS)', 'bus'],
     ['mtx', 'mtx – a sparse matrix (Matrix Market)', 'mtx'],
+    ['gfa1', 'gfa1 – a sequence graph (GFA 1; rGFA, a pangenome graph of minigraph)', 'gfa'],
     ['tabular', 'tabular – a table with tab-separated columns', 'tsv'],
     ['csv', 'csv – a table with comma-separated columns', 'csv'],
     ['txt', 'txt – plain text', 'txt'],
@@ -54,15 +55,15 @@
     ['pdb', 'pdb – a 3D structure', 'pdb']
   ];
   const DOWNLOAD_EXT = Object.fromEntries(FORMATS.map((f) => [f[0], f[2]]));
-  const TEXT = ['tabular', 'txt', 'csv', 'bed', 'bedgraph', 'vcf', 'gff3', 'gtf', 'sam', 'fasta', 'fastqsanger', 'json', 'genbank', 'hmm3', 'stockholm', 'mtx', 'sif', 'xgmml'];
+  const TEXT = ['tabular', 'txt', 'csv', 'bed', 'bedgraph', 'vcf', 'gff3', 'gtf', 'sam', 'fasta', 'fastqsanger', 'json', 'genbank', 'hmm3', 'stockholm', 'mtx', 'gfa1', 'sif', 'xgmml'];
   const NETWORKS = ['sif', 'xgmml'];
   const FEATURES = ['bed', 'bedgraph', 'vcf', 'vcf_bgzip', 'gff3', 'gtf'];
   const GENOMIC = ['bam', 'vcf', 'vcf_bgzip', 'bed', 'bedgraph', 'gff3', 'gtf'];
   const SNIFF = [
     [/\.(fastq|fq)$/, 'fastqsanger'], [/\.(fa|fasta|fna|faa|fas|afa|mfa)$/, 'fasta'], [/\.sam$/, 'sam'], [/\.bam$/, 'bam'],
     [/\.vcf\.gz$/, 'vcf_bgzip'], [/\.vcf$/, 'vcf'], [/\.bcf$/, 'bcf'], [/\.bed$/, 'bed'], [/\.(narrowpeak|broadpeak|gappedpeak)$/, 'bed'], [/\.(bedgraph|bg|bdg)$/, 'bedgraph'],
-    [/\.(gff3|gff)$/, 'gff3'], [/\.gtf$/, 'gtf'], [/\.(gb|gbk|gbff|genbank)$/, 'genbank'], [/\.(hmm|hmm3)$/, 'hmm3'], [/\.(sto|stk|stockholm)$/, 'stockholm'], [/\.bus$/, 'bus'], [/\.mtx$/, 'mtx'], [/\.sif$/, 'sif'], [/\.xgmml$/, 'xgmml'],
-    [/\.(tsv|tab|tabular)$/, 'tabular'], [/\.csv$/, 'csv'], [/\.json$/, 'json'],
+    [/\.(gff3|gff)$/, 'gff3'], [/\.gtf$/, 'gtf'], [/\.(gb|gbk|gbff|genbank)$/, 'genbank'], [/\.(hmm|hmm3)$/, 'hmm3'], [/\.(sto|stk|stockholm)$/, 'stockholm'], [/\.bus$/, 'bus'], [/\.mtx$/, 'mtx'], [/\.gfa$/, 'gfa1'], [/\.sif$/, 'sif'], [/\.xgmml$/, 'xgmml'],
+    [/\.(tsv|tab|tabular|gaf|paf)$/, 'tabular'], [/\.csv$/, 'csv'], [/\.json$/, 'json'],
     [/\.html?$/, 'html'], [/\.(nwk|newick|tree|treefile)$/, 'newick'], [/\.(pdb|ent)$/, 'pdb'], [/\.(txt|log|md)$/, 'txt']
   ];
   /** a datatype from the name of a file – or, when the name says nothing, from its first bytes */
@@ -77,6 +78,7 @@
     if (/^HMMER3\//.test(t)) return 'hmm3';
     if (/^# STOCKHOLM 1\.0/.test(t)) return 'stockholm';
     if (/^%%MatrixMarket/.test(t)) return 'mtx';
+    if (/^(H\tVN:Z:1|S\t[^\t\n]+\t[ACGTNacgtn*])/.test(t)) return 'gfa1';
     if (/^BUS\0/.test(t)) return 'bus';
     if (/^LOCUS {7}/.test(t)) return 'genbank';
     if (/^(HEADER|ATOM  |HETATM|REMARK)/.test(t)) return 'pdb';
@@ -184,6 +186,22 @@
   /** MACS3 callpeak: the name of its files (-n), from the treatment dataset's name – as iuc's macs2_callpeak makes it
       (re.sub('[^\w\-]', '_', element_identifier)) */
   const macsId = (d) => String((d && d.name) || 'treatment').replace(/[^\w-]/g, '_').replace(/^-/, '_') || 'treatment';
+
+  /* Delly: the options its tools share, and their outputs – the calls as BCF, as Delly writes them, and (unless asked not
+     to) the same calls as VCF, through bcftools view */
+  const DELLY_SVTYPE = { name: 'svtype', short: '--svtype', label: 'Select type(s) of structural variants to detect (--svtype)', type: 'select', default: 'ALL', options: [['ALL', 'All types (ALL)'], ['DEL', 'Deletion (DEL)'], ['INS', 'Insertion (INS)'], ['DUP', 'Duplication (DUP)'], ['INV', 'Inversion (INV)'], ['BND', 'Translocation (BND)']] };
+  const dellySvtype = (p) => (['ALL', 'DEL', 'INS', 'DUP', 'INV', 'BND'].includes(p.svtype) ? p.svtype : 'ALL');
+  const DELLY_VCF = { name: 'vcf', short: 'VCF', label: 'Also output the calls as VCF (text, which the history shows)', type: 'bool', default: true };
+  const dellyVcf = (p) => (p.vcf === false ? '' : ' && bcftools view result.bcf > result.vcf');
+  /** a number from 0 to max (1 unless given) for an option that takes a fraction – else its default */
+  const dellyFrac = (v, d, max = 1) => {
+    const t = String(v == null ? '' : v).trim();
+    return /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t) && +t <= max ? t : String(d);
+  };
+  const dellyOutputs = (tool) => [
+    { name: 'out_bcf', short: 'BCF', ext: 'bcf', file: 'result.bcf', label: (ins) => L(tool, ins, 'Result (BCF)') },
+    { name: 'out_vcf', short: 'VCF', ext: 'vcf', file: 'result.vcf', when: (i, p) => p.vcf !== false, label: (ins) => L(tool, ins, 'Result (VCF)') }
+  ];
 
   const TOOLS = [
     /* ---------- Quality control ---------- */
@@ -833,6 +851,238 @@
           + (p.outputCallableRegions ? ' && bgzip -d results/results/regions/somatic.callable.regions.bed.gz && mv results/results/regions/somatic.callable.regions.bed callable.bed' : '');
       },
       help: '<p>Calls somatic SNVs and small indels: variants in the tumour that its matched normal sample does not have. Strelka runs its own workflow – depth of each chromosome, calling in segments, empirical variant scoring – and marks each call PASS or with the filters it failed (in FILTER). Both BAM files must be aligned to the reference given here, with the same chromosomes.</p>'
+    },
+    /* ---------- Structural variants: Delly 2.8.2. The Tool Shed's delly tools (iuc) run Delly 0.9.1, whose commands and
+       options differ (call is now sr; classify is gone; asm is new): these tools are the workbench's own, with IDs of
+       their own (as PLINK 2's). Their forms follow the Tool Shed's, with the options of 2.8.2 and its defaults. Each
+       writes BCF, as Delly does, and – unless asked not to – the same calls as VCF, which can be read here. ---------- */
+    {
+      id: 'delly_sr', toolId: 'delly_sr_workbench', name: 'Delly sr', desc: 'discover and genotype structural variants in short paired reads', version: '2.8.2', section: 'Structural variants', needs: 'delly',
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      cite: ['delly2012'],
+      inputs: [
+        { name: 'input', short: 'sample', label: 'Select input file (BAM, sorted by position)', ext: ['bam'], nice: 'input_0.bam' },
+        { name: 'input2', short: 'second sample', label: 'Select a second sample (BAM; optional – the control of a tumour, or another sample to call with the first)', ext: ['bam'], nice: 'input_1.bam', pick: /control|normal/i, optional: true },
+        { name: 'genome', short: 'genome', label: 'Select genome file (the reference the reads were mapped to)', ext: ['fasta'], nice: 'genome.fa' },
+        { name: 'exclude', short: 'exclude', label: 'Select file with regions to exclude (--exclude; optional: chromosome, start, end on each line)', ext: ['tabular', 'bed', 'txt'], nice: 'exclude.tsv', pick: /excl/i, optional: true },
+        { name: 'vcffile', short: 'sites', label: 'Select genotyping file (--vcffile; optional: known sites, which are genotyped in the samples instead of discovered)', ext: ['bcf', 'vcf'], nice: (d) => (d.ext === 'bcf' ? 'sites.bcf' : 'sites.vcf'), optional: true }
+      ],
+      params: [
+        DELLY_SVTYPE,
+        { name: 'mapqual', short: '--map-qual', label: 'Set minimum paired-end mapping quality (--map-qual)', type: 'int', default: 1 },
+        { name: 'qualtra', short: '--qual-tra', label: 'Set minimum paired-end quality for translocation (--qual-tra)', type: 'int', default: 20 },
+        { name: 'madcutoff', short: '--mad-cutoff', label: 'Set insert size cutoff, median + s × MAD, deletions only (--mad-cutoff)', type: 'int', default: 9 },
+        { name: 'minclip', short: '--minclip', label: 'Set minimum clipping length (--minclip)', type: 'int', default: 25 },
+        { name: 'mincliquesize', short: '--min-clique-size', label: 'Set minimum paired-end/split-read clique size (--min-clique-size)', type: 'int', default: 2 },
+        { name: 'minrefsep', short: '--minrefsep', label: 'Set minimum reference separation (--minrefsep)', type: 'int', default: 25 },
+        { name: 'maxreadsep', short: '--maxreadsep', label: 'Set maximum read separation (--maxreadsep)', type: 'int', default: 40 },
+        { name: 'genoqual', short: '--geno-qual', label: 'Set minimum mapping quality for genotyping (--geno-qual)', type: 'int', default: 5 },
+        DELLY_VCF
+      ],
+      outputs: dellyOutputs('Delly sr'),
+      command: (i, p) => `samtools faidx ${i.genome} && delly sr -t ${dellySvtype(p)} -g ${i.genome}${i.exclude ? ' -x ' + i.exclude : ''} -o result.bcf`
+        + ` -q ${Math.max(0, int(p.mapqual, 1))} -r ${Math.max(0, int(p.qualtra, 20))} -s ${Math.max(0, int(p.madcutoff, 9))} -c ${Math.max(0, int(p.minclip, 25))} -z ${Math.max(1, int(p.mincliquesize, 2))} -m ${Math.max(0, int(p.minrefsep, 25))} -n ${Math.max(0, int(p.maxreadsep, 40))}`
+        + `${i.vcffile ? ' -v ' + i.vcffile : ''} -u ${Math.max(0, int(p.genoqual, 5))} ${i.input}${i.input2 ? ' ' + i.input2 : ''}` + dellyVcf(p),
+      help: '<p>Finds structural variants – deletions, insertions, tandem duplications, inversions and translocations – in short paired reads, from pairs that map too far apart or the wrong way round and from reads split across a breakpoint, and genotypes them in each sample. With a second sample both are called together, which is what <i>Delly filter</i>’s somatic mode needs for a tumour and its control. With a genotyping file, its sites are genotyped in the samples instead of discovered: Delly’s way to genotype many samples at the same sites (see <i>Delly merge</i>). BAM files must be sorted by position; Delly also finds the variants that show as paired reads alone (IMPRECISE in the calls) and refines those with split reads (PRECISE). Delly runs here on one thread.</p>'
+    },
+    {
+      id: 'delly_lr', toolId: 'delly_lr_workbench', name: 'Delly lr', desc: 'discover and genotype structural variants in long reads', version: '2.8.2', section: 'Structural variants', needs: 'delly',
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      cite: ['delly2012'],
+      inputs: [
+        { name: 'input', short: 'sample', label: 'Select input file (BAM of long reads, sorted by position)', ext: ['bam'], nice: 'input_0.bam' },
+        { name: 'genome', short: 'genome', label: 'Select genome file (the reference the reads were mapped to)', ext: ['fasta'], nice: 'genome.fa' },
+        { name: 'exclude', short: 'exclude', label: 'Select file with regions to exclude (--exclude; optional)', ext: ['tabular', 'bed', 'txt'], nice: 'exclude.tsv', pick: /excl/i, optional: true },
+        { name: 'vcffile', short: 'sites', label: 'Select genotyping file (--vcffile; optional: known sites to genotype)', ext: ['bcf', 'vcf'], nice: (d) => (d.ext === 'bcf' ? 'sites.bcf' : 'sites.vcf'), optional: true }
+      ],
+      params: [
+        { name: 'technology', short: '--technology', label: 'Select sequencing technology (--technology)', type: 'select', default: 'ont', options: [['ont', 'Oxford Nanopore (ont)'], ['pb', 'PacBio (pb)']] },
+        DELLY_SVTYPE,
+        { name: 'mapqual', short: '--map-qual', label: 'Set minimum mapping quality (--map-qual)', type: 'int', default: 1 },
+        { name: 'minclip', short: '--minclip', label: 'Set minimum clipping length (--minclip)', type: 'int', default: 25 },
+        { name: 'mincliquesize', short: '--min-clique-size', label: 'Set minimum clique size (--min-clique-size)', type: 'int', default: 3 },
+        { name: 'minrefsep', short: '--minrefsep', label: 'Set minimum reference separation (--minrefsep)', type: 'int', default: 30 },
+        { name: 'maxreadsep', short: '--maxreadsep', label: 'Set maximum read separation (--maxreadsep)', type: 'int', default: 300 },
+        { name: 'maxreads', short: '--max-reads', label: 'Set maximum reads for consensus computation (--max-reads)', type: 'int', default: 15 },
+        { name: 'conswindow', short: '--cons-window', label: 'Set consensus window (--cons-window)', type: 'int', default: 1000, help: 'The sequence around a breakpoint from which the reads’ consensus is made. For the small example data use 500: it must be shorter than the smallest duplication.' },
+        { name: 'flanksize', short: '--flank-size', label: 'Set minimum flank size (--flank-size)', type: 'int', default: 100 },
+        { name: 'flankquality', short: '--flank-quality', label: 'Set minimum flank quality (--flank-quality)', type: 'float', default: 0.9 },
+        { name: 'genoqual', short: '--geno-qual', label: 'Set minimum mapping quality for genotyping (--geno-qual)', type: 'int', default: 5 },
+        DELLY_VCF
+      ],
+      outputs: dellyOutputs('Delly lr'),
+      command: (i, p) => `samtools faidx ${i.genome} && delly lr -y ${p.technology === 'pb' ? 'pb' : 'ont'} -t ${dellySvtype(p)} -g ${i.genome}${i.exclude ? ' -x ' + i.exclude : ''} -o result.bcf`
+        + ` -q ${Math.max(0, int(p.mapqual, 1))} -c ${Math.max(0, int(p.minclip, 25))} -z ${Math.max(1, int(p.mincliquesize, 3))} -m ${Math.max(0, int(p.minrefsep, 30))} -n ${Math.max(0, int(p.maxreadsep, 300))}`
+        + ` -p ${Math.max(1, int(p.maxreads, 15))} -w ${Math.max(1, int(p.conswindow, 1000))} -f ${Math.max(0, int(p.flanksize, 100))} -a ${dellyFrac(p.flankquality, 0.9)}`
+        + `${i.vcffile ? ' -v ' + i.vcffile : ''} -u ${Math.max(0, int(p.genoqual, 5))} ${i.input}` + dellyVcf(p),
+      help: '<p>Finds structural variants in long reads (Oxford Nanopore or PacBio), from reads that split across a breakpoint: deletions and insertions – with their sequences, up to 10,000 bases –, tandem duplications, inversions and translocations, with each one’s genotype. It makes a consensus of the reads at each breakpoint, from the sequence of the consensus window around it. Delly runs here on one thread.</p>'
+    },
+    {
+      id: 'delly_asm', toolId: 'delly_asm_workbench', name: 'Delly asm', desc: 'structural variants of genome assemblies aligned to a reference', version: '2.8.2', section: 'Structural variants', needs: 'delly',
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      cite: ['delly2012'],
+      inputs: [
+        { name: 'input', short: 'assembly', label: 'Select the assembly aligned to the reference (BAM, sorted by position; in diploid mode: haplotype 1)', ext: ['bam'], nice: 'input_0.bam' },
+        { name: 'input2', short: 'haplotype 2', label: 'Select haplotype 2 of the assembly (BAM; diploid mode only)', ext: ['bam'], nice: 'input_1.bam', pick: /h2|hap2/i, optional: true },
+        { name: 'genome', short: 'genome', label: 'Select genome file (the reference)', ext: ['fasta'], nice: 'genome.fa' }
+      ],
+      params: [
+        { name: 'mode', short: '--mode', label: 'Select input mode (--mode)', type: 'select', default: 'squashed', options: [['squashed', 'squashed: one alignment per assembly'], ['diploid', 'diploid: the two haplotypes of the assembly, aligned one by one']] },
+        DELLY_SVTYPE,
+        { name: 'mapqual', short: '--map-qual', label: 'Set minimum mapping quality (--map-qual)', type: 'int', default: 10 },
+        { name: 'minclip', short: '--minclip', label: 'Set minimum clipping length (--minclip)', type: 'int', default: 25 },
+        { name: 'minrefsep', short: '--minrefsep', label: 'Set minimum reference separation (--minrefsep)', type: 'int', default: 30 },
+        { name: 'maxreadsep', short: '--maxreadsep', label: 'Set maximum read separation (--maxreadsep)', type: 'int', default: 300 },
+        { name: 'conswindow', short: '--cons-window', label: 'Set consensus window (--cons-window)', type: 'int', default: 1000, help: 'For the small example data use 500.' },
+        { name: 'flanksize', short: '--flank-size', label: 'Set minimum flank size (--flank-size)', type: 'int', default: 100 },
+        { name: 'flankquality', short: '--flank-quality', label: 'Set minimum flank quality (--flank-quality)', type: 'float', default: 0.9 },
+        DELLY_VCF
+      ],
+      outputs: dellyOutputs('Delly asm'),
+      command: (i, p) => {
+        const diploid = p.mode === 'diploid';
+        if (diploid && !i.input2) return refuse('Delly asm: diploid mode needs both haplotypes of the assembly.');
+        return `samtools faidx ${i.genome} && delly asm -y ${diploid ? 'diploid' : 'squashed'} -t ${dellySvtype(p)} -g ${i.genome} -o result.bcf`
+          + ` -q ${Math.max(0, int(p.mapqual, 10))} -c ${Math.max(0, int(p.minclip, 25))} -m ${Math.max(0, int(p.minrefsep, 30))} -n ${Math.max(0, int(p.maxreadsep, 300))}`
+          + ` -w ${Math.max(1, int(p.conswindow, 1000))} -f ${Math.max(0, int(p.flanksize, 100))} -a ${dellyFrac(p.flankquality, 0.9)} ${i.input}${diploid ? ' ' + i.input2 : ''}` + dellyVcf(p);
+      },
+      help: '<p>Finds structural variants in an assembly – its contigs aligned to the reference (with minimap2 -ax asm5, say) –, from the contigs that split across a breakpoint. <i>squashed</i>: one alignment per assembly; <i>diploid</i>: the two haplotypes of a phased assembly, each aligned on its own, which gives each variant a genotype. Assemblies have no read depth: merge their calls with <i>Delly merge</i> and a minimum coverage of 0.</p>'
+    },
+    {
+      id: 'delly_cnv', toolId: 'delly_cnv_workbench', name: 'Delly cnv', desc: 'discover and genotype copy-number variants', version: '2.8.2', section: 'Structural variants', needs: 'delly',
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      cite: ['delly2012'],
+      inputs: [
+        { name: 'input', short: 'sample', label: 'Select input file (BAM of a whole genome, sorted by position)', ext: ['bam'], nice: 'input.bam' },
+        { name: 'genome', short: 'genome', label: 'Select genome file', ext: ['fasta'], nice: 'genome.fa' },
+        { name: 'exclude', short: 'exclude', label: 'Select file with regions to exclude (--exclude; optional)', ext: ['tabular', 'bed', 'txt'], nice: 'exclude.tsv', pick: /excl/i, optional: true },
+        { name: 'vcffile', short: 'sites', label: 'Select CNV file for re-genotyping (--vcffile; optional: the CNVs of Delly cnv, merged with Delly merge in CNV mode)', ext: ['bcf', 'vcf'], nice: (d) => (d.ext === 'bcf' ? 'sites.bcf' : 'sites.vcf'), optional: true }
+      ],
+      params: [
+        { name: 'quality', short: '--quality', label: 'Set minimum mapping quality (--quality)', type: 'int', default: 10 },
+        { name: 'cnvsize', short: '--cnv-size', label: 'Set minimum CNV size (--cnv-size)', type: 'int', default: 1000 },
+        { name: 'mode', short: '--mode', label: 'Select CNV calling mode (--mode)', type: 'select', default: 'germline', options: [['germline', 'germline'], ['somatic', 'somatic: a tumour, with its purity and ploidy']] },
+        { name: 'ploidy', short: '--ploidy', label: 'Set sample ploidy (--ploidy)', type: 'int', default: 2 },
+        { name: 'purity', short: '--purity', label: 'Set sample purity, 0.1 to 1 (--purity)', type: 'float', default: 1 },
+        { name: 'window', short: '--window', label: 'Set window size in bases (--window; 0: chosen from the depth)', type: 'int', default: 0, help: 'For the small example data use 1000, with the two options below.' },
+        { name: 'noregionalgc', short: '--no-regional-gc', label: 'Disable broad GC correction (--no-regional-gc)', type: 'bool', default: false },
+        { name: 'nowindowselection', short: '--no-window-selection', label: 'Skip scan window selection (--no-window-selection)', type: 'bool', default: false, help: 'Delly chooses the windows from which it learns the GC bias of the depth; in reads of a perfectly even depth, as in the example data, it would discard them all.' },
+        { name: 'coverage', short: 'coverage', label: 'Output the read depth in windows (--covfile)', type: 'bool', default: true },
+        { name: 'segmentation', short: 'segmentation', label: 'Output the copy-number segmentation (--segmentation)', type: 'bool', default: true },
+        DELLY_VCF
+      ],
+      outputs: dellyOutputs('Delly cnv').concat([
+        { name: 'out_cov', short: 'read depth', ext: 'tabular', file: 'coverage.tsv', when: (i, p) => p.coverage !== false, label: (ins) => L('Delly cnv', ins, 'read depth in windows') },
+        { name: 'out_seg', short: 'segments', ext: 'bed', file: 'segmentation.bed', when: (i, p) => p.segmentation !== false, label: (ins) => L('Delly cnv', ins, 'copy-number segments') }
+      ]),
+      command: (i, p) => `samtools faidx ${i.genome} && delly cnv -g ${i.genome}${i.exclude ? ' -x ' + i.exclude : ''} -q ${Math.max(0, int(p.quality, 10))} -o result.bcf`
+        + `${p.coverage !== false ? ' -c coverage.gz' : ''}${p.segmentation !== false ? ' -u segmentation.bed' : ''} -z ${Math.max(1, int(p.cnvsize, 1000))}${i.vcffile ? ' -v ' + i.vcffile : ''}`
+        + ` -m ${p.mode === 'somatic' ? 'somatic' : 'germline'} -y ${Math.max(1, int(p.ploidy, 2))} -p ${Math.min(1, Math.max(0.1, +dellyFrac(p.purity, 1)))} -w ${Math.max(0, int(p.window, 0))}`
+        + `${p.noregionalgc ? ' --no-regional-gc' : ''}${p.nowindowselection ? ' --no-window-selection' : ''} ${i.input}`
+        + (p.coverage !== false ? ' && gzip -dc coverage.gz > coverage.tsv' : '') + dellyVcf(p),
+      help: '<p>Finds copy-number variants from read depth: Delly counts the reads in windows along a whole genome, corrects the counts for GC content and mappability, segments the genome and calls the segments whose copy number differs from the ploidy, with a genotype (CN) for each. Exomes and targeted sequencing are not supported. In somatic mode the copy numbers are those of a tumour of the given purity and ploidy. The read depth in windows and the segments can be drawn along the genome (CNV_CN and the last column of the segments: the copy number).</p>'
+    },
+    {
+      id: 'delly_merge', toolId: 'delly_merge_workbench', name: 'Delly merge', desc: 'merge the structural variants of several samples into one set of sites', version: '2.8.2', section: 'Structural variants', needs: 'delly',
+      requirements: [['delly', '2.8.2'], ['bcftools', '1.10']],
+      cite: ['delly2012'],
+      inputs: [1, 2, 3, 4].map((n) => ({ name: 'input' + n, short: 'calls ' + n, label: `Select the calls of sample ${n} (BCF or VCF of Delly${n > 2 ? '; optional' : ''})`, ext: ['bcf', 'vcf'], nice: (d) => `input_${n}.${d.ext === 'bcf' ? 'bcf' : 'vcf'}`, optional: n > 2 })).concat([
+        { name: 'genome', short: 'genome', label: 'Select genome file (optional: the reference; Delly uses it for repeats)', ext: ['fasta'], nice: 'genome.fa', optional: true }
+      ]),
+      params: [
+        { name: 'longreads', short: '--long-reads', label: 'Long-read merge mode (--long-reads)', type: 'bool', default: false },
+        { name: 'cnvmode', short: '--cnvmode', label: 'Merge Delly CNV files (--cnvmode)', type: 'bool', default: false },
+        { name: 'quality', short: '--quality', label: 'Set minimum SV/CNV quality (--quality)', type: 'int', default: 200 },
+        { name: 'recurrent', short: '--recurrent', label: 'Set the carrier count that keeps low-quality SVs/CNVs (--recurrent)', type: 'int', default: 10 },
+        { name: 'vaf', short: '--vaf', label: 'Set minimum fractional ALT support (--vaf)', type: 'float', default: 0.15 },
+        { name: 'coverage', short: '--coverage', label: 'Set minimum coverage (--coverage; 0 for assemblies)', type: 'int', default: 5 },
+        { name: 'minsize', short: '--minsize', label: 'Set minimum SV size (--minsize)', type: 'int', default: 0 },
+        { name: 'maxsize', short: '--maxsize', label: 'Set maximum SV size (--maxsize)', type: 'int', default: 1000000 },
+        { name: 'precise', short: '--precise', label: 'Filter sites for PRECISE (--precise)', type: 'bool', default: false },
+        { name: 'pass', short: '--pass', label: 'Filter sites for PASS (--pass)', type: 'bool', default: false },
+        { name: 'bpoffset', short: '--bp-offset', label: 'Set maximum breakpoint offset (--bp-offset)', type: 'int', default: 1000 },
+        { name: 'recoverlap', short: '--rec-overlap', label: 'Set minimum reciprocal overlap (--rec-overlap)', type: 'float', default: 0.8 },
+        DELLY_VCF
+      ],
+      outputs: dellyOutputs('Delly merge'),
+      command: (i, p) => `delly merge${p.longreads ? ' -l' : ''}${p.cnvmode ? ' -e' : ''}${i.genome ? ' -g ' + i.genome : ''} -o result.bcf -y ${Math.max(0, int(p.quality, 200))} -q ${Math.max(0, int(p.recurrent, 10))}`
+        + ` -a ${dellyFrac(p.vaf, 0.15)} -v ${Math.max(0, int(p.coverage, 5))} -m ${Math.max(0, int(p.minsize, 0))} -n ${Math.max(0, int(p.maxsize, 1000000))}${p.precise ? ' -c' : ''}${p.pass ? ' -p' : ''}`
+        + ` -b ${Math.max(0, int(p.bpoffset, 1000))} -r ${dellyFrac(p.recoverlap, 0.8)} ${[i.input1, i.input2, i.input3, i.input4].filter(Boolean).join(' ')}` + dellyVcf(p),
+      help: '<p>Merges the calls of several samples – of <i>Delly sr</i>, <i>lr</i>, <i>asm</i> or, in CNV mode, <i>cnv</i>, each sample called on its own – into one set of sites: variants of different samples that overlap enough, with breakpoints close enough, become one site. The sites are then genotyped in every sample (the genotyping file of <i>Delly sr</i>, <i>lr</i> or <i>cnv</i>), and the genotyped samples joined with <i>bcftools merge</i> before <i>Delly filter</i>. Sites of low quality are kept only when many samples carry them (--recurrent).</p>'
+    },
+    {
+      id: 'delly_filter', toolId: 'delly_filter_workbench', name: 'Delly filter', desc: 'filter somatic or germline structural variants', version: '2.8.2', section: 'Structural variants', needs: 'delly',
+      requirements: [['delly', '2.8.2'], ['bcftools', '1.10']],
+      cite: ['delly2012'],
+      inputs: [
+        { name: 'input', short: 'calls', label: 'Select the calls (BCF or VCF of Delly)', ext: ['bcf', 'vcf'], nice: (d) => (d.ext === 'bcf' ? 'calls.bcf' : 'calls.vcf') },
+        { name: 'samples', short: 'samples', label: 'Select sample file (--samples; somatic mode: the name of each sample and “tumor” or “control”, separated by a tab)', ext: ['tabular', 'txt'], nice: 'samples.tsv', pick: /sample/i, optional: true }
+      ],
+      params: [
+        { name: 'mode', short: '--filter', label: 'Select filter mode (--filter)', type: 'select', default: 'somatic', options: [['somatic', 'Somatic'], ['germline', 'Germline']] },
+        { name: 'longreads', short: '--long-reads', label: 'Long-read filter mode (--long-reads; germline)', type: 'bool', default: false },
+        { name: 'quality', short: '--quality', label: 'Set minimum site quality (--quality)', type: 'int', default: 300 },
+        { name: 'altaf', short: '--altaf', label: 'Set minimum fractional ALT support (--altaf)', type: 'float', default: 0.03 },
+        { name: 'ratiogeno', short: '--ratiogeno', label: 'Set minimum fraction of genotyped samples (--ratiogeno)', type: 'float', default: 0.75 },
+        { name: 'minsize', short: '--minsize', label: 'Set minimum SV/CNV size (--minsize)', type: 'int', default: 0 },
+        { name: 'maxsize', short: '--maxsize', label: 'Set maximum SV/CNV size (--maxsize)', type: 'int', default: 500000000 },
+        { name: 'pass', short: '--pass', label: 'Filter sites for PASS (--pass)', type: 'bool', default: false },
+        { name: 'coverage', short: '--coverage', label: 'Somatic: set minimum coverage in the tumour (--coverage)', type: 'int', default: 10 },
+        { name: 'controlcont', short: '--controlcont', label: 'Somatic: set maximum fractional ALT support in the control (--controlcont)', type: 'float', default: 0 },
+        { name: 'rddel', short: '--rddel', label: 'Germline: set maximum read-depth ratio for a deletion (--rddel)', type: 'float', default: 0.8 },
+        { name: 'rddup', short: '--rddup', label: 'Germline: set minimum read-depth ratio for a duplication (--rddup)', type: 'float', default: 1.2 },
+        { name: 'genogq', short: '--genogq', label: 'Germline: set minimum GQ for a genotype to count (--genogq)', type: 'int', default: 10 },
+        DELLY_VCF
+      ],
+      outputs: dellyOutputs('Delly filter'),
+      command: (i, p) => {
+        const somatic = p.mode !== 'germline';
+        if (somatic && !i.samples) return refuse('Delly filter: the somatic filter needs a sample file – the name of each sample and tumor or control, separated by a tab.');
+        // (Delly filter reads its input through the index of a BCF file: a VCF becomes BCF first, and the BCF gets its index)
+        const bcf = /\.bcf$/.test(i.input) ? i.input : 'calls.bcf';
+        return `${bcf === i.input ? '' : `bcftools view -O b -o ${bcf} ${i.input} && `}bcftools index -f ${bcf} && delly filter -f ${somatic ? 'somatic' : 'germline'}${i.samples ? ' -s ' + i.samples : ''}${!somatic && p.longreads ? ' -l' : ''} -o result.bcf`
+          + ` -y ${Math.max(0, int(p.quality, 300))} -a ${dellyFrac(p.altaf, 0.03)} -r ${dellyFrac(p.ratiogeno, 0.75)} -m ${Math.max(0, int(p.minsize, 0))} -n ${Math.max(0, int(p.maxsize, 500000000))}${p.pass ? ' -p' : ''}`
+          + (somatic ? ` -v ${Math.max(0, int(p.coverage, 10))} -c ${dellyFrac(p.controlcont, 0)}` : ` -e ${dellyFrac(p.rddel, 0.8, 9)} -u ${dellyFrac(p.rddup, 1.2, 9)} -j ${Math.max(0, int(p.genogq, 10))}`)
+          + ` ${bcf}` + dellyVcf(p);
+      },
+      help: '<p><b>Somatic</b>: keeps the variants that the tumour has and its control has not – the calls of a tumour and its control made together (<i>Delly sr</i> or <i>lr</i> with both samples), and a sample file that says which is which. <b>Germline</b>: for a population – many samples genotyped at the same sites and joined –, keeps the sites whose genotypes and read depths fit a germline variant (a deletion must lower the depth, a duplication raise it), and collapses sites that are the same. A VCF input is converted to BCF first, and indexed.</p>'
+    },
+    /* ---------- Pangenome graphs: minigraph 0.21. The Tool Shed has no minigraph tool: this one is the workbench's
+       own. ---------- */
+    {
+      id: 'minigraph', toolId: 'minigraph_workbench', name: 'minigraph', desc: 'build a pangenome graph, map sequences to it, or call the bubbles of an assembly', version: '0.21', section: 'Pangenome graphs', needs: 'minigraph',
+      requirements: [['minigraph', '0.21']],
+      cite: ['minigraph2020'],
+      inputs: [
+        { name: 'target', short: 'graph', label: 'Select the graph (rGFA) – or, to start a graph, the reference (FASTA)', ext: ['gfa1', 'fasta'], nice: (d) => (d.ext === 'gfa1' ? 'graph.gfa' : 'reference.fa'), pick: /gfa|graph|reference/i },
+        { name: 'query', short: 'sequences', label: 'Select the sequences: reads or an assembly to map; the first assembly to add to the graph; the assembly to call', ext: ['fasta', 'fastqsanger'], nice: (d) => (d.ext === 'fastqsanger' ? 'query.fastq' : 'query.fa') },
+        { name: 'query2', short: 'second assembly', label: 'Select a second assembly to add to the graph (optional; building a graph only)', ext: ['fasta'], nice: 'query2.fa', optional: true },
+        { name: 'query3', short: 'third assembly', label: 'Select a third assembly to add to the graph (optional; building a graph only)', ext: ['fasta'], nice: 'query3.fa', optional: true }
+      ],
+      params: [
+        { name: 'mode', short: 'what', label: 'What to do', type: 'select', default: 'map', options: [['map', 'Map the sequences to the graph (GAF)'], ['ggs', 'Build a graph: add the structural variants of each assembly, in turn (-x ggs; rGFA)'], ['call', 'Call the path of the assembly through each bubble of the graph (--call; BED)']] },
+        { name: 'preset', short: '-x', label: 'Mapping: select a preset (-x)', type: 'select', default: 'lr', options: [['lr', 'lr: noisy long reads'], ['asm', 'asm: an assembly'], ['sr', 'sr: short reads']] },
+        { name: 'base', short: '-c', label: 'Perform base alignment (-c; recommended)', type: 'bool', default: true },
+        { name: 'vc', short: '--vc', label: 'Mapping: output in the vertex coordinate (--vc)', type: 'bool', default: false },
+        { name: 'secondary', short: '-N', label: 'Mapping: retain at most this many secondary mappings (-N)', type: 'int', default: 5 },
+        { name: 'minlen', short: '-l', label: 'Building and calling: minimum alignment length (-l)', type: 'text', default: '100k', help: 'An alignment shorter than this adds nothing to the graph, and calls nothing. For the small example data use 10k.' },
+        { name: 'depthlen', short: '-d', label: 'Building: minimum alignment length for depth calculation (-d)', type: 'text', default: '20k' },
+        { name: 'varlen', short: '-L', label: 'Building: minimum variant length (-L)', type: 'int', default: 50 },
+        { name: 'mapq', short: '-q', label: 'Building: minimum mapping quality (-q)', type: 'int', default: 5 }
+      ],
+      outputs: [
+        { name: 'gaf', short: 'GAF', ext: 'tabular', file: 'output.gaf', when: (i, p) => p.mode !== 'ggs' && p.mode !== 'call', label: (ins) => L('minigraph', ins, 'mappings (GAF)') },
+        { name: 'gfa', short: 'graph', ext: 'gfa1', file: 'output.gfa', when: (i, p) => p.mode === 'ggs', label: (ins) => L('minigraph', ins, 'graph (rGFA)') },
+        { name: 'bed', short: 'calls', ext: 'bed', file: 'output.bed', when: (i, p) => p.mode === 'call', label: (ins) => L('minigraph', ins, 'path in each bubble') }
+      ],
+      command: (i, p) => {
+        const len = (v, d) => (/^\d+(\.\d+)?[kKmMgG]?$/.test(String(v == null ? '' : v).trim()) ? String(v).trim() : d);
+        const c = p.base === false ? '' : 'c';
+        if (p.mode === 'ggs') return `minigraph -${c}xggs -l ${len(p.minlen, '100k')} -d ${len(p.depthlen, '20k')} -L ${Math.max(1, int(p.varlen, 50))} -q ${Math.max(0, int(p.mapq, 5))} ${i.target} ${[i.query, i.query2, i.query3].filter(Boolean).join(' ')} > output.gfa`;
+        if (p.mode === 'call') return `minigraph -${c}xasm --call -l ${len(p.minlen, '100k')} ${i.target} ${i.query} > output.bed`;
+        return `minigraph -${c}x ${['lr', 'asm', 'sr'].includes(p.preset) ? p.preset : 'lr'}${p.vc ? ' --vc' : ''} -N ${Math.max(0, int(p.secondary, 5))} ${i.target} ${i.query} > output.gaf`;
+      },
+      help: '<p>minigraph maps sequences to a pangenome graph – a reference with the structural variants of other genomes as bubbles beside it – and builds such graphs. <b>Map</b>: GAF, one line for each mapping (column 6: the path through the graph, as &gt;segment&lt;segment …). <b>Build</b>: from the reference – or from a graph – it maps each assembly in turn and adds what is new in it, at least the minimum variant length, as segments of its own (rGFA: each segment says where it comes from, SN, SO and SR – rank 0 is the reference). Each assembly should be one individual’s whole genome, or the same region in each. <b>Call</b>: for each bubble of the graph, the path that the assembly takes through it (the last column: the path, its length, the strand, the contig and where on it). minigraph runs here on one thread.</p>'
     },
     /* ---------- Genotypes (GWAS): PLINK 2. The Tool Shed's plink tool (iuc) runs PLINK 1.9, whose options and files
        differ: this tool is the workbench's own, with an ID of its own (as Kalign's). ---------- */

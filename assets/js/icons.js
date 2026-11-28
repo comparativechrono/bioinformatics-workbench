@@ -131,6 +131,8 @@
     zoom: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/>',
     // (the IDE tab itself)
     ide: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M10 8v12"/><path d="M14.5 12.5l-1.6 1.75 1.6 1.75M17.5 12.5l1.6 1.75-1.6 1.75"/>',
+    // (a pangenome graph: a reference, and a bubble beside it – another path through the same place)
+    bubble: '<path d="M2 16h20"/><path d="M6 16c1.6-8 10.4-8 12 0"/><circle cx="6" cy="16" r="1.8"/><circle cx="18" cy="16" r="1.8"/>',
   };
   window.MG = window.MG || {};
   window.MG.icon = function (name, cls) {

@@ -1,0 +1,129 @@
+{
+ "description": "Sequences and graphs for minigraph 0.21: the mitochondrial genomes of human, chimpanzee and Sumatran orangutan with the toy graph of minigraph's own examples (from its source code), and a synthetic 34,629-base region with an insertion of 907 bases and a deletion of 1,409, its altered sequences and a hand-written graph (from the minigraph fixtures of the genomics-wasm project).",
+ "minigraph": {
+  "repository": "https://github.com/lh3/minigraph",
+  "commit": "7e3e65c5e55a10e2968f32cef5c04eee9330521b",
+  "tag": "v0.21",
+  "source archive": "minigraph-0.21.tar.gz, SHA-256 c6f52a5692aeb83969045e4611f50d58a462830991106f727c1d70fbeb6b5d68 (the archive of the lock file of genomics-wasm's port: tools/minigraph/sources.lock.json)",
+  "licence": "MIT (LICENSE.txt in the source code; assets/vendor/genomics-wasm/minigraph/0.21/LICENSE.txt)"
+ },
+ "NCBI records": {
+  "NC_012920.1": "Homo sapiens mitochondrion, complete genome",
+  "NC_001643.1": "Pan troglodytes mitochondrion, complete genome",
+  "NC_002083.1": "Pongo abelii mitochondrion, complete genome",
+  "compared": "28 November 2026, with the FASTA of each record from NCBI"
+ },
+ "genomicsWasm": {
+  "repository": "https://github.com/comparativechrono/genomics-wasm",
+  "commit": "e6e8e11c2a27b6b40393d38a6a07af6b0ef4f257",
+  "dataset": "datasets/minigraph (README.md, manifest.json) – copied to assets/vendor/licenses/genomics-wasm-build/datasets/minigraph/",
+  "generator": "scripts/generate-minigraph-fixtures.py (an explicit xorshift32 generator; byte-reproducible) – copied to assets/vendor/licenses/genomics-wasm-build/scripts/",
+  "licence": "CC0–1.0 (datasets/minigraph/README.md)"
+ },
+ "files": {
+  "MT-human.fa": {
+   "source": "minigraph 0.21 (r606), commit 7e3e65c5e55a10e2968f32cef5c04eee9330521b: test/MT-human.fa",
+   "what": "the human mitochondrial genome (16,569 bases): NCBI RefSeq NC_012920.1, base for base",
+   "bytes": 16823,
+   "sha256": "9d57e71f106cb25d02bc9a955598a8f2bf654c65a65b506a56681aa5e46c0a36",
+   "transformation": "Unchanged."
+  },
+  "MT-chimp.fa": {
+   "source": "minigraph 0.21 (r606), commit 7e3e65c5e55a10e2968f32cef5c04eee9330521b: test/MT-chimp.fa",
+   "what": "the chimpanzee mitochondrial genome (16,548 bases): RefSeq NC_001643.1 begun at its base 15,986, without the six bases TACACA that the record has after the 563rd base from there",
+   "bytes": 16841,
+   "sha256": "8db0b395ae3afda517e72f2564a70fbe90c60d0bde7b0ad300bb66f912198f18",
+   "transformation": "Unchanged (the comparison with NC_001643.1 was made for this record)."
+  },
+  "MT-orangA.fa": {
+   "source": "minigraph 0.21 (r606), commit 7e3e65c5e55a10e2968f32cef5c04eee9330521b: test/MT-orangA.fa",
+   "what": "the Sumatran orangutan mitochondrial genome (16,499 bases): RefSeq NC_002083.1 begun at its base 16,026",
+   "bytes": 16791,
+   "sha256": "7ec9089302b2c411569709cd4ebd3789957bb2dfddf29236f7abfdea68e154d0",
+   "transformation": "Unchanged (the comparison with NC_002083.1 was made for this record)."
+  },
+  "MT.gfa": {
+   "source": "minigraph 0.21 (r606), commit 7e3e65c5e55a10e2968f32cef5c04eee9330521b: test/MT.gfa",
+   "what": "the small rGFA graph of minigraph's examples: the human genome in six segments and two segments labelled as the orangutan's",
+   "bytes": 18256,
+   "sha256": "c08e720c197f96b3dbb4521a005ef6d5d58ef688b66906d3086aa6154104cc35",
+   "transformation": "Unchanged."
+  },
+  "reference.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/reference.fa",
+   "what": "a random sequence of 34,629 bases",
+   "synthetic": true,
+   "bytes": 35073,
+   "sha256": "9580ddfe9e5d966bf34e0cc7f219f1dbd13b6e5d729ef901e830ac8d2fcdb9af",
+   "transformation": "Unchanged."
+  },
+  "insertion.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/insertion.fa",
+   "what": "reference.fa with 907 bases inserted after its base 10,003",
+   "synthetic": true,
+   "bytes": 35992,
+   "sha256": "de6c3a1aeee5dd28bbc63ed33535b3eb944543a16663c738ca0008a096df39bc",
+   "transformation": "Unchanged."
+  },
+  "deletion.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/deletion.fa",
+   "what": "reference.fa without its bases 23,212–24,620 (1,409 bases)",
+   "synthetic": true,
+   "bytes": 33646,
+   "sha256": "aaee78405b8952e9f86fc69449278d59ae8332b16e09411c2431503a2aa97f16",
+   "transformation": "Unchanged."
+  },
+  "combined.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/combined.fa",
+   "what": "both changes",
+   "synthetic": true,
+   "bytes": 34564,
+   "sha256": "82828322fea6dd2fccc305d28fc8c863cb2bfcb1ce1ceb5f9f08907f96e7a17b",
+   "transformation": "Unchanged."
+  },
+  "reverse.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/reverse.fa",
+   "what": "combined.fa, reverse-complemented",
+   "synthetic": true,
+   "bytes": 34563,
+   "sha256": "f4a40916b351460897c6f127be5f0ee4661cbf6dcdb220a5688c60b0b717a1a9",
+   "transformation": "Unchanged."
+  },
+  "noisy.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/noisy.fa",
+   "what": "reference.fa with 20 substitutions",
+   "synthetic": true,
+   "bytes": 35069,
+   "sha256": "495f96daaf76688cf30f6e34f59c6ebe1a4ada8a2ba8142eae9b0e3bd527fa9e",
+   "transformation": "Unchanged."
+  },
+  "queries.fa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/queries.fa",
+   "what": "the six sequences in one file",
+   "synthetic": true,
+   "bytes": 208907,
+   "sha256": "60ca79b687d8b50701eb5ca171fe6b937d25c025139c5ca7ec6f50b57f5c6303",
+   "transformation": "Unchanged."
+  },
+  "graph.gfa": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/graph.gfa",
+   "what": "a hand-written rGFA graph of the region: segments A-E of the reference and the inserted sequence I",
+   "synthetic": true,
+   "bytes": 35862,
+   "sha256": "6366907ffff6e5827920c28032009efcd0c5a03d71607c99b4f504d417e30f69",
+   "transformation": "Unchanged."
+  },
+  "truth.json": {
+   "genomics-wasm file": "datasets/minigraph/minigraph/truth.json",
+   "what": "lengths, positions, paths and hashes of all of these",
+   "synthetic": true,
+   "bytes": 3176,
+   "sha256": "33e775f5f83fff3693f8b79de370571529c06765dabb08a906e6e9c2d96baba7",
+   "transformation": "Unchanged."
+  }
+ },
+ "left out": {
+  "graph.gfa.gz, insertion.fa.gz, queries.fa.gz": "the same files compressed with gzip (minigraph reads both)",
+  "empty.fa": "an empty file: a test"
+ }
+}

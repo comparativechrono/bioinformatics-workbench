@@ -1,6 +1,6 @@
 BWA, BWA-MEM2, HISAT2, FreeBayes, featureCounts, StringTie, kallisto, Salmon, mosdepth, Cutadapt, LoFreq,
-SomaticSniper, Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, MACS3 and the R package locfit – from
-the genomics-wasm project
+SomaticSniper, Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, MACS3, Delly, minigraph and the R
+package locfit – from the genomics-wasm project
 ======================================================================================================================
 The WebAssembly builds of BWA 0.7.19, HISAT2 2.2.2 and FreeBayes 1.3.6 in ../../biowasm/, and of the
 R package locfit 1.5-9.12 in ../../r-packages/, come from the genomics-wasm project:
@@ -395,3 +395,70 @@ MACS3 (added on 13 October 2026)
   runs MACS3's command line – a few seconds; the first time about 45 MB are loaded. callvar -m N runs its N parts one
   after another (the port's change), with the same result. The memory that MACS3 uses is not measured: its messages say
   [RSS unavailable].
+
+Delly and minigraph (added on 28 November 2026)
+  Delly 2.8.2 in ../../genomics-wasm/delly/2.8.2/ and minigraph 0.21 in ../../genomics-wasm/minigraph/0.21/, and the
+  example data in data/examples/sv/ and pangenome/, come from the same project at commit e6e8e11 (28 November 2026: the
+  merge of its Delly port; its minigraph port was merged earlier that day, at 5f4bc66). Their parts of the repository,
+  in its layout:
+  scripts/           build-delly.sh, build-minigraph.sh, generate-delly-fixtures.py, generate-minigraph-fixtures.py (the
+                     generators of the example data, which make the same files each time they run)
+  tools/delly/       README.md, browser.patch, identity.patch, merge-cache.patch, cnv-phred.patch (the port's four
+                     changes, and why), build.py (native, native with the port's changes, WebAssembly),
+                     sources.lock.json (Delly and the release archives of HTSlib, zlib, bzip2, XZ Utils and Boost, with
+                     their SHA-256), THIRD_PARTY.md (Edlib and arfer, whose code is part of Delly), the licences
+  tools/minigraph/   README.md, browser.patch and port.h (the port's changes), build.py, sources.lock.json,
+                     THIRD_PARTY_LICENSES.txt, the licences
+  runtime/           delly.mjs, minigraph.mjs, DELLY.md and MINIGRAPH.md: how genomics-wasm runs them. The workbench does
+                     not use these modules: its terminal starts each command in a worker of its own
+                     (assets/js/threads-worker.mjs) and gives it its files (assets/js/tools-wasm.js).
+  datasets/delly/, datasets/minigraph/
+                     README.md (what the example data is, and what each file tests), manifest.json (its files, with
+                     their SHA-256)
+  No source code is included here for these two. Delly is under the BSD 3-Clause licence and minigraph under the MIT
+  licence; the libraries built into them are under permissive licences, or in the public domain (THIRD_PARTY.md at the
+  top of the site lists them), and their sources are where the lock files point.
+  What was done for this site:
+    workbench/build-delly-minigraph-for-workbench.sh  the build, step by step (as for PLINK 2: the build machine's
+                                                      folders mapped out of the programs' strings, GitHub's archives of
+                                                      Delly and minigraph made again with recreate-github-archive.sh –
+                                                      byte for byte – and the build without network access)
+  Nothing is linked again: both programs run as built – delly.mjs and delly.wasm, minigraph.mjs and minigraph.wasm.
+  Neither starts threads, so neither needs a cross-origin isolated page; minigraph needs WebAssembly SIMD.
+
+  How they were made and checked (28 November 2026)
+  1. The native programs from the unchanged sources, the native programs with the port's changes, and the WebAssembly
+     programs, with build-minigraph.sh all and build-delly.sh all; Emscripten 3.1.64, and GCC 13.3.0 (Ubuntu 24.04)
+     for the native programs. A first build ran where the toolchain's folder could not be written to: Emscripten then
+     kept its cache of the C and C++ runtime in the home folder, and one message of the C++ runtime in delly.wasm named
+     the build machine's folders. The build was made again with the cache in the toolchain (EM_CACHE: see the script),
+     and its files are the ones here. minigraph's files were the same in both builds, byte for byte. Delly's cannot be
+     quite the same from one build to the next: build.py unpacks Boost in a folder with a random name (build/delly/
+     and 32 hexadecimal digits), and ten of Boost's messages in delly.wasm name that folder.
+  2. The project's comparisons passed in Node.js 22 and in Chromium (in pages that were not cross-origin isolated):
+     validate-delly.mjs, 23 of 23 cases, and validate-minigraph.mjs, 20 of 20, each against the unchanged native
+     program and the native program with the port's changes – for Delly, discovery with short reads, long reads and
+     assemblies, copy number, genotyping, merging, filtering and exclusion; for minigraph, graphs built, mappings to
+     graphs and to sequences, bubble calls, and compressed and piped input; and, for both, the commands that must fail.
+     The results are first checked against what the data was made to contain, then compared exactly: every call,
+     genotype, coverage window and segment, every graph, mapping and bubble call (compressed files and indexes by what
+     they hold and what they find).
+  3. In the workbench, with the example data, the results were compared with the unchanged native programs, as an
+     ordinary page and cross-origin isolated: 65 command lines in the terminal (214 checks) – every command of the help
+     pages Structural variants and Pangenome graphs, and more: the threads left out, a list of BCF files for delly
+     merge, alternate alignments for delly lr -l, standard input and compressed input, the help texts and the errors –
+     and 20 jobs of the seven Galaxy tools, with the history as a notebook (80 checks). The same BCF files and indexes,
+     VCF, coverage and segments, graphs, GAF, PAF and calls, byte for byte, and the same messages but for the times.
+     The one exception is delly sr -d (below), with which the native program stops: in the terminal, the calls it
+     writes were checked against those of the same command without -d.
+
+  In the terminal of the workbench
+  delly and minigraph run these programs. delly sr --threads N (-h N) and minigraph -t N are left out, with a note,
+  where N is not 1. Each is given the files that its arguments name – Delly with their index files (.bai, .csi, .fai
+  …) – and delly merge with a list of files, and delly lr -l (alternate alignments), also the files that the list
+  names. delly sr -d FILE: for a read whose mate is on no chromosome, Delly 2.8.2 reads the name of the mate's
+  chromosome from before the start of its list of chromosomes (src/coverage.h, line 581: the read's mtid is -1).
+  Built for Linux, with or without the port's patches and on any number of threads, it stops there with a segmentation
+  fault; in WebAssembly it goes on, and the column matechr of FILE cannot be trusted for such reads. The terminal says
+  so; the calls are not affected. The CPU time and the peak memory at the end of minigraph's messages are not measured
+  in a browser (3 seconds and 0 GB, whatever it did).

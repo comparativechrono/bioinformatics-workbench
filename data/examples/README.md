@@ -58,6 +58,17 @@ Read-only copies that come with the workbench. To change one, copy it into your 
 | | `airway_string_nodes.tsv`, `airway_string_network.tsv` | the STRING network (version 12.5, 13 October 2026) of the 409 genes with padj < 0.01 and a log2 fold change of at least 1.5 either way: their 357 proteins and the 512 associations among them with a score of at least 0.4 – the Networks tab's example |
 | | `karate_club.graphml` | Zachary's karate club (1977): 34 members, the 78 pairs who met outside the club, and the side each member joined when it split – a classic small network |
 | | `provenance.json`, `NOTICE.txt` | where these files came from, and how they were made |
+| `sv/` | `reference.fa`, `reference.fa.fai` | SYNTHETIC: a small invented genome for Delly – two random chromosomes, chr1 (300,000 bases) and chr2 (100,000) |
+| | `short.bam`, `control.bam` (+ `.bai`) | 150-base paired reads of the whole genome: sample SHORT with a deletion of 503 bases (chr1:20,001–20,503) – 13 pairs and 13 split reads across it –, and sample CONTROL, the same reads without it |
+| | `long.bam` (+ `.bai`) | long reads (sample LONG) across five variants: the deletion, an insertion of 103 bases after chr1:50,000, a tandem duplication of chr1:79,001–80,000, an inversion of chr1:120,001–126,500 and a translocation joining chr1:110,000 to chr2:40,000 |
+| | `assembly.bam` (+ `.bai`) | assembled sequences aligned to the reference (sample ASSEMBLY), one across each variant |
+| | `cnv.bam` (+ `.bai`) | paired reads of the whole genome at an even depth (sample CNV), but for one copy in chr1:140,001–180,000 and three in chr1:220,001–260,000 – for `delly cnv` |
+| | `exclude.tsv`, `truth.json` | a region around the deletion, for `delly sr -x`; what was planted (zero-based coordinates) |
+| | `provenance.json`, `NOTICE.txt` | where these files came from (the genomics-wasm project's fixtures for Delly, CC0) |
+| `pangenome/` | `MT-human.fa`, `MT-chimp.fa`, `MT-orangA.fa`, `MT.gfa` | the mitochondrial genomes of human, chimpanzee and Sumatran orangutan (NCBI RefSeq NC_012920.1, NC_001643.1 and NC_002083.1; the chimpanzee's and the orangutan's begun at another point of the circle, and the chimpanzee's six bases shorter), and a small graph of them – the test data of minigraph 0.21, unchanged |
+| | `reference.fa`, `insertion.fa`, `deletion.fa`, `combined.fa`, `reverse.fa`, `noisy.fa`, `queries.fa` | SYNTHETIC: a random region of 34,629 bases, and versions of it with 907 bases inserted after base 10,003, without bases 23,212–24,620, with both changes, both reverse-complemented, and with 20 substitutions; `queries.fa` holds all six – for `minigraph` |
+| | `graph.gfa`, `truth.json` | a graph of the region written by hand, with the insertion and the deletion as bubbles (rGFA); the lengths, positions and paths of all of these |
+| | `provenance.json`, `NOTICE.txt` | where these files came from, and their licences |
 
 Positions on the slices: add 96,530,000 (human_CYP2C19) or 96,699,000 (human_CYP2C9) to get the GRCh37
 chromosome 10 position. In `somatic/`, add 10,572,000 (`chr21_10572001_10582000`) or 21,404,500
