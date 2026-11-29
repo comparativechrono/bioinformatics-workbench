@@ -1,0 +1,21 @@
+Notices for the files in this folder
+====================================
+
+SYNTHETIC data for the plugins of bcftools: a family of three and an unrelated person, invented.
+
+  trio-csq.vcf     twelve sites on an invented chromosome (chr1, 1,000 bases) in four people – child, father, mother
+                   and unrelated – with genotypes (some missing, some phased, one site haploid), read depths (DP),
+                   allelic depths (AD), likelihoods (PL) and genotype probabilities (GP), and in INFO an annotation in
+                   the style of VEP (CSQ: two transcripts of a gene GENE1 for each allele) and a made-up frequency (AF).
+                   Two of its sites break the rules of inheritance: at 121 the child is heterozygous and both parents
+                   homozygous for the reference allele, at 281 the child is homozygous for the alternative allele and
+                   its mother for the reference one.
+  family.ped       the family in PED form: family, person, father, mother, sex (1 male, 2 female), phenotype
+                   (1 unaffected, 2 affected) – the child is a boy, affected
+  trio-truth.vcf   five sites in the trio alone, each a case whose answer is known: a new allele in the child, an
+                   allele a parent passed on, one it did not pass on, and sites with nothing to see
+
+The files were made by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit e6e8e11:
+datasets/hts/common), whose generator, scripts/fetch-hts-test-data.py, writes them the same each time; they test its
+build of bcftools. Here they are unchanged (provenance.json). They describe no real person. They are under the
+genomics-wasm project's licence (MIT; assets/vendor/licenses/genomics-wasm-build/LICENSE.txt in the site).

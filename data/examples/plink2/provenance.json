@@ -1,5 +1,5 @@
 {
- "description": "Genotypes for PLINK 2: the first 600 biallelic variants of chromosome 21 of the 1000 Genomes Project's Phase 3 release for its 2,504 people (the test file of PLINK 2 itself, unchanged), with a list of 48 of the sample IDs and synthetic weights for --score; and synthetic genotypes, phenotypes and covariates of 603 invented samples for association tests (--glm). From the PLINK 2 test data of the genomics-wasm project.",
+ "description": "Genotypes for PLINK 2: the first 600 biallelic variants of chromosome 21 of the 1000 Genomes Project's Phase 3 release for its 2,504 people (the test file of PLINK 2 itself, unchanged), with a list of 48 of the sample IDs and synthetic weights for --score; and synthetic genotypes, phenotypes and covariates of 603 invented samples for association tests (--glm). From the PLINK 2 test data of the genomics-wasm project. With the 1000 Genomes Project's own panel of the samples (population, super-population and sex), added for the help page bcftools plugins.",
  "genomicsWasm": {
   "repository": "https://github.com/comparativechrono/genomics-wasm",
   "commit": "8eea96b9",
@@ -39,6 +39,11 @@
    "genomics-wasm file": "datasets/plink2/plink2/synthetic/glm-missing/covariates.tsv",
    "source": "2.0/Tests/TEST_GLM_LOGISTIC_MISSING/run_tests.sh",
    "transformation": "Upstream two-covariate formulas and seed 7, with explicit LCG replacing awk rand; entirely synthetic."
+  },
+  "integrated_call_samples_v3.20130502.ALL.panel": {
+   "source": "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/integrated_call_samples_v3.20130502.ALL.panel",
+   "downloaded": "29 November 2026",
+   "transformation": "Unchanged: the 1000 Genomes Project's panel of its Phase 3 release – for each of the 2,504 samples its population, super-population and sex (its header line ends with two tabs, as upstream)."
   }
  },
  "upstream": {
@@ -76,6 +81,10 @@
   "synthetic_covariates.tsv": {
    "bytes": 14061,
    "sha256": "5a3b3fc5f3e5f9a23fb85ea7dbe24540bb580c75d8e0490709f8f1bbbf9f0e8a"
+  },
+  "integrated_call_samples_v3.20130502.ALL.panel": {
+   "bytes": 55156,
+   "sha256": "b4023dc6ee2d62ee89c8d4d347db4d348e65518d66d346574cdae7a4bbd76858"
   }
  }
 }

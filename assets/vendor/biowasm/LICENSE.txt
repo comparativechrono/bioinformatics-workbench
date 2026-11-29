@@ -49,7 +49,6 @@ Comlink is used unmodified, as bundled into aioli.js by the Aioli project
 The programs
 ============
 Program (folder)              Licence
-bcftools/1.10                 MIT/Expat; with HTSlib 1.10 (MIT/Expat, modified 3-clause BSD)
 bedtools/2.31.0               MIT
 bowtie2/2.4.2                 GNU GPL version 3 – built for the course, with zlib (zlib licence)
 coreutils/8.32                GNU GPL version 3 or later

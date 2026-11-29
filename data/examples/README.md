@@ -45,6 +45,7 @@ Read-only copies that come with the workbench. To change one, copy it into your 
 | | `LICENSE.kb_python`, `provenance.json`, `NOTICE.txt` | the licence of the kb_python test files; where these files came from, and how they were made |
 | `plink2/` | `1kg-phase3-chr21.vcf.gz` | the genotypes of the 2,504 people of the 1000 Genomes Project (Phase 3) at the first 600 variants of chromosome 21 (GRCh37), phased – the test file of PLINK 2 itself, unchanged |
 | | `keep48.samples.txt` | 48 of their sample IDs, for `--keep` |
+| | `integrated_call_samples_v3.20130502.ALL.panel` | the 1000 Genomes Project's own panel of those people: the population, super-population (AFR, AMR, EAS, EUR, SAS) and sex of each – for `bcftools +fill-tags -S` and `bcftools view -S` |
 | | `synthetic_scores.tsv` | 20 of the variants with made-up weights, to try `--score` (not effect sizes of anything) |
 | | `synthetic_glm.vcf`, `synthetic_phenotypes.tsv`, `synthetic_covariates.tsv` | synthetic genotypes of 603 invented people at 30 variants, with three phenotypes and two covariates, from PLINK 2's own tests – for `--glm` |
 | | `provenance.json`, `NOTICE.txt` | where these files came from, and how they were made |
@@ -69,6 +70,9 @@ Read-only copies that come with the workbench. To change one, copy it into your 
 | | `reference.fa`, `insertion.fa`, `deletion.fa`, `combined.fa`, `reverse.fa`, `noisy.fa`, `queries.fa` | SYNTHETIC: a random region of 34,629 bases, and versions of it with 907 bases inserted after base 10,003, without bases 23,212–24,620, with both changes, both reverse-complemented, and with 20 substitutions; `queries.fa` holds all six – for `minigraph` |
 | | `graph.gfa`, `truth.json` | a graph of the region written by hand, with the insertion and the deletion as bubbles (rGFA); the lengths, positions and paths of all of these |
 | | `provenance.json`, `NOTICE.txt` | where these files came from, and their licences |
+| `family/` | `trio-csq.vcf` | SYNTHETIC: twelve sites on an invented chromosome in four people – a child, its father and mother, and an unrelated woman – with genotypes, depths, likelihoods and an annotation in the style of VEP (INFO/CSQ); two of the sites break the rules of inheritance – for the plugins of bcftools (`+mendelian2`, `+trio-dnm2`, `+split-vep`, `+setGT`) |
+| | `family.ped`, `trio-truth.vcf` | the family as a PED file; five sites of the trio, each a case whose answer is known |
+| | `provenance.json`, `NOTICE.txt` | where these files came from (the genomics-wasm project's test data for bcftools, MIT) |
 
 Positions on the slices: add 96,530,000 (human_CYP2C19) or 96,699,000 (human_CYP2C9) to get the GRCh37
 chromosome 10 position. In `somatic/`, add 10,572,000 (`chr21_10572001_10582000`) or 21,404,500
@@ -79,7 +83,7 @@ features that reach beyond a slice are cut at its ends and marked `partial=true`
 All of it is public data: NA12878 is the widely used public reference sample (Coriell cell line GM12878);
 HCC1395 and HCC1395BL are public research cell lines (ATCC), whose sequences SEQC2 released for benchmarking; the
 metagenomic reads are of a commercial mock community; the single-cell reads are of mouse cells; the genotypes of `plink2/` are of the
-1000 Genomes Project's participants, released openly with their consent, and of invented people. No patient data is included. Sources: 1000 Genomes Project; UCSC (genome sequence); Ensembl GRCh37
+1000 Genomes Project's participants, released openly with their consent, and of invented people; the family of `family/` is invented. No patient data is included. Sources: 1000 Genomes Project; UCSC (genome sequence); Ensembl GRCh37
 (annotation, from grch37.rest.ensembl.org); NCBI GenBank; UniProt (CC BY 4.0); SGD (CC BY 4.0) and the other databases named above; RCSB PDB (CC0);
 for `rnaseq/` and `trimming/`, nf-core/test-datasets (MIT licence) and the Bioconductor package airway 1.26.0 (LGPL), as prepared by the
 genomics-wasm project – see `rnaseq/NOTICE.txt` and `trimming/NOTICE.txt`; for `somatic/`, the SEQC2 consortium (NCBI) and
@@ -87,7 +91,8 @@ UCSC – see `somatic/NOTICE.txt`; for `metagenomics/`, ENA (study PRJEB29504; N
 Taxonomy, as prepared by the genomics-wasm project – see `metagenomics/NOTICE.txt`; for `bacteria/`, NCBI RefSeq; for `hmmer/`, the HMMER 3.4
 release (BSD licence; Pfam and Dfam, CC0; UniProt, CC BY 4.0); for `singlecell/`, the SRA (SRR8599150) by way of kb_python (BSD licence) and
 the BUStools getting_started release, as prepared by the genomics-wasm project; for `plink2/`, the 1000 Genomes Project (Phase 3; The 1000 Genomes
-Project Consortium 2015) by way of PLINK 2's test files (GPL 3), as prepared by the genomics-wasm project; for `networks/`, STRING 12.5 (CC BY 4.0)
+Project Consortium 2015) by way of PLINK 2's test files (GPL 3), as prepared by the genomics-wasm project, and the project's panel of its samples;
+for `family/`, the genomics-wasm project (synthetic; MIT); for `networks/`, STRING 12.5 (CC BY 4.0)
 and NetworkX's copy of Zachary's karate club (1977); for `chipseq/` and `atacseq/`, the test data of MACS 3.0.5 (BSD licence), from
 the SRA (SRR1822137) for the yeast – see the `NOTICE.txt` of each.
 

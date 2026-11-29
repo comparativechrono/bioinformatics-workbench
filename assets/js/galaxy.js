@@ -730,7 +730,7 @@
     /* ---------- Variant calling ---------- */
     {
       id: 'bcftools_mpileup', toolId: `${TS}/iuc/bcftools_mpileup/bcftools_mpileup/1.10`, name: 'bcftools mpileup', desc: 'Generate VCF or BCF containing genotype likelihoods for one or multiple alignment (BAM or CRAM) files', version: '1.10', section: 'Variant calling', needs: 'bcftools',
-      requirements: [['bcftools', '1.10']],
+      requirements: [['bcftools', '1.21']],
       cite: ['samtools2009', 'samtools_bcftools2021'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Choose the source for the reference genome: use a genome from the history', ext: ['fasta'], nice: 'ref.fa' },
@@ -747,7 +747,7 @@
     },
     {
       id: 'bcftools_call', toolId: `${TS}/iuc/bcftools_call/bcftools_call/1.10`, name: 'bcftools call', desc: 'SNP/indel variant calling from VCF/BCF', version: '1.10', section: 'Variant calling', needs: 'bcftools',
-      requirements: [['bcftools', '1.10']],
+      requirements: [['bcftools', '1.21']],
       cite: ['samtools2009', 'samtools_bcftools2021'],
       inputs: [{ name: 'input_file', short: 'likelihoods', label: 'VCF/BCF Data', ext: ['bcf', 'vcf', 'vcf_bgzip'], nice: 'input.bcf' }],
       params: [
@@ -858,7 +858,7 @@
        writes BCF, as Delly does, and – unless asked not to – the same calls as VCF, which can be read here. ---------- */
     {
       id: 'delly_sr', toolId: 'delly_sr_workbench', name: 'Delly sr', desc: 'discover and genotype structural variants in short paired reads', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'sample', label: 'Select input file (BAM, sorted by position)', ext: ['bam'], nice: 'input_0.bam' },
@@ -887,7 +887,7 @@
     },
     {
       id: 'delly_lr', toolId: 'delly_lr_workbench', name: 'Delly lr', desc: 'discover and genotype structural variants in long reads', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'sample', label: 'Select input file (BAM of long reads, sorted by position)', ext: ['bam'], nice: 'input_0.bam' },
@@ -919,7 +919,7 @@
     },
     {
       id: 'delly_asm', toolId: 'delly_asm_workbench', name: 'Delly asm', desc: 'structural variants of genome assemblies aligned to a reference', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'assembly', label: 'Select the assembly aligned to the reference (BAM, sorted by position; in diploid mode: haplotype 1)', ext: ['bam'], nice: 'input_0.bam' },
@@ -950,7 +950,7 @@
     },
     {
       id: 'delly_cnv', toolId: 'delly_cnv_workbench', name: 'Delly cnv', desc: 'discover and genotype copy-number variants', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.10']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'sample', label: 'Select input file (BAM of a whole genome, sorted by position)', ext: ['bam'], nice: 'input.bam' },
@@ -984,7 +984,7 @@
     },
     {
       id: 'delly_merge', toolId: 'delly_merge_workbench', name: 'Delly merge', desc: 'merge the structural variants of several samples into one set of sites', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['bcftools', '1.10']],
+      requirements: [['delly', '2.8.2'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [1, 2, 3, 4].map((n) => ({ name: 'input' + n, short: 'calls ' + n, label: `Select the calls of sample ${n} (BCF or VCF of Delly${n > 2 ? '; optional' : ''})`, ext: ['bcf', 'vcf'], nice: (d) => `input_${n}.${d.ext === 'bcf' ? 'bcf' : 'vcf'}`, optional: n > 2 })).concat([
         { name: 'genome', short: 'genome', label: 'Select genome file (optional: the reference; Delly uses it for repeats)', ext: ['fasta'], nice: 'genome.fa', optional: true }
@@ -1012,7 +1012,7 @@
     },
     {
       id: 'delly_filter', toolId: 'delly_filter_workbench', name: 'Delly filter', desc: 'filter somatic or germline structural variants', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['bcftools', '1.10']],
+      requirements: [['delly', '2.8.2'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'calls', label: 'Select the calls (BCF or VCF of Delly)', ext: ['bcf', 'vcf'], nice: (d) => (d.ext === 'bcf' ? 'calls.bcf' : 'calls.vcf') },
@@ -1379,7 +1379,7 @@
     },
     {
       id: 'bcftools_filter', toolId: `${TS}/iuc/bcftools_filter/bcftools_filter/1.10`, name: 'bcftools filter', desc: 'Apply fixed-threshold filters', version: '1.10', section: 'Variant calling', needs: 'bcftools',
-      requirements: [['bcftools', '1.10']],
+      requirements: [['bcftools', '1.21']],
       cite: ['samtools2009', 'samtools_bcftools2021'],
       inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
       params: [
@@ -1392,7 +1392,7 @@
     },
     {
       id: 'bcftools_view_h', toolId: `${TS}/iuc/bcftools_view/bcftools_view/1.10`, name: 'bcftools view', desc: 'VCF/BCF conversion, view, subset and filter VCF/BCF files', version: '1.10', section: 'Variant calling', needs: 'bcftools',
-      requirements: [['bcftools', '1.10']],
+      requirements: [['bcftools', '1.21']],
       cite: ['samtools2009', 'samtools_bcftools2021'],
       inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
       params: [{ name: 'header', short: 'header', label: 'Header', type: 'select', default: 'H', options: [['H', 'suppress the header (-H): records only'], ['h', 'header only (-h)'], ['', 'header and records']] }],
@@ -1402,7 +1402,7 @@
     },
     {
       id: 'bcftools_query', toolId: `${TS}/iuc/bcftools_query/bcftools_query/1.10`, name: 'bcftools query', desc: 'Extracts fields from VCF/BCF file and prints them in user-defined format', version: '1.10', section: 'Variant calling', needs: 'bcftools',
-      requirements: [['bcftools', '1.10']],
+      requirements: [['bcftools', '1.21']],
       cite: ['samtools2009', 'samtools_bcftools2021'],
       inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
       params: [
@@ -1415,13 +1415,90 @@
     },
     {
       id: 'bcftools_stats', toolId: `${TS}/iuc/bcftools_stats/bcftools_stats/1.10`, name: 'bcftools stats', desc: 'Parses VCF or BCF and produces stats which can be plotted using plot-vcfstats', version: '1.10', section: 'Variant calling', needs: 'bcftools',
-      requirements: [['bcftools', '1.10']],
+      requirements: [['bcftools', '1.21']],
       cite: ['samtools2009', 'samtools_bcftools2021'],
       inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
       params: [],
       outputs: [{ name: 'output_file', short: 'stats', ext: 'txt', file: 'output.txt', label: (ins) => L('bcftools stats', ins) }],
       command: (i) => `bcftools stats ${i.input_file} > output.txt`,
       help: '<p>Counts of SNPs, indels, transitions and transversions (the lines starting with SN and TSTV), quality and depth distributions.</p>'
+    },
+    /* bcftools' plugins (bcftools +NAME): five of the Tool Shed's tools for them – the IDs of its tools for bcftools 1.10,
+       as the six above; here they run the plugins of bcftools 1.21 (and Mendelian errors, the plugin that replaced
+       +mendelian: +mendelian2) */
+    {
+      id: 'bcftools_plugin_fill_tags', toolId: `${TS}/iuc/bcftools_plugin_fill_tags/bcftools_plugin_fill_tags/1.10`, name: 'bcftools fill-tags', desc: 'plugin Set INFO tags AF, AC, AC_Hemi, AC_Hom, AC_Het, AN, ExcHet, HWE, MAF, NS', version: '1.10', section: 'Variant calling', needs: 'bcftools',
+      requirements: [['bcftools', '1.21']],
+      cite: ['samtools2009', 'samtools_bcftools2021'],
+      inputs: [
+        { name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] },
+        { name: 'samples_file', short: 'groups', label: 'Groups of samples (-S): a sample and its group on each line, with a tab between them (leave empty for all samples together)', ext: ['tabular', 'txt'], nice: 'groups.txt', optional: true }
+      ],
+      params: [
+        { name: 'tags', short: 'tags', label: 'Tags (-t)', type: 'text', default: 'AN,AC,AF,MAF,HWE,ExcHet', help: 'Any of AN, AC, AF, MAF, NS, AC_Hom, AC_Het, AC_Hemi, HWE, ExcHet, F_MISSING, VAF, TYPE, END – or all' },
+        { name: 'output_type', short: 'output type', label: 'Output type', type: 'select', default: 'z', options: [['z', 'compressed VCF'], ['v', 'uncompressed VCF'], ['b', 'compressed BCF']] }
+      ],
+      outputs: [{ name: 'output', short: 'VCF', ext: (p) => (p.output_type === 'v' ? 'vcf' : p.output_type === 'b' ? 'bcf' : 'vcf_bgzip'), file: 'output', label: (ins) => L('bcftools fill-tags', ins) }],
+      command: (i, p) => (String(p.tags || '').trim() ? `bcftools +fill-tags ${i.input_file} -O${p.output_type} -o output -- ${i.samples_file ? `-S ${i.samples_file} ` : ''}-t ${shq(String(p.tags).replace(/\s+/g, ''))}` : refuse('bcftools fill-tags: name at least one tag, such as AF.')),
+      help: '<p>Works out tags from the genotypes and adds them to each site: <b>AN</b> the number of alleles called, <b>AC</b> the count of each alternative allele, <b>AF</b> its frequency, <b>MAF</b> the frequency of the less common allele, <b>HWE</b> the p-value of a test of Hardy–Weinberg equilibrium, and <b>ExcHet</b> that of a test for too many heterozygotes (near 0: far too many – often a duplicated sequence). With groups of samples (<i>-S</i>, two columns: sample and group – the super-populations of the 1000 Genomes panel, say), each tag is worked out for each group too, as AF_EUR, HWE_EUR and so on. Try it with <code>/data/examples/plink2/1kg-phase3-chr21.vcf.gz</code> (see the help page <i>bcftools plugins</i>).</p>'
+    },
+    {
+      id: 'bcftools_plugin_counts', toolId: `${TS}/iuc/bcftools_plugin_counts/bcftools_plugin_counts/1.10`, name: 'bcftools counts', desc: 'plugin A minimal plugin which counts number of samples, SNPs, INDELs, MNPs and total number of sites', version: '1.10', section: 'Variant calling', needs: 'bcftools',
+      requirements: [['bcftools', '1.21']],
+      cite: ['samtools2009', 'samtools_bcftools2021'],
+      inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
+      params: [],
+      outputs: [{ name: 'output', short: 'counts', ext: 'txt', file: 'output.txt', label: (ins) => L('bcftools counts', ins) }],
+      command: (i) => `bcftools +counts ${i.input_file} > output.txt`,
+      help: '<p>The number of samples, SNPs, indels, MNPs, other variants and sites in a VCF or BCF file.</p>'
+    },
+    {
+      id: 'bcftools_plugin_setgt', toolId: `${TS}/iuc/bcftools_plugin_setgt/bcftools_plugin_setgt/1.10`, name: 'bcftools setGT', desc: 'plugin Sets genotypes', version: '1.10', section: 'Variant calling', needs: 'bcftools',
+      requirements: [['bcftools', '1.21']],
+      cite: ['samtools2009', 'samtools_bcftools2021'],
+      inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
+      params: [
+        { name: 'target_gt', short: 'which', label: 'Genotypes to change (-t)', type: 'select', default: '.', options: [['.', 'missing (.): completely or partly'], ['./.', 'completely missing (./.)'], ['./x', 'partly missing (./0, .|1)'], ['a', 'all'], ['q', 'those for which the expression is true (-i)']] },
+        { name: 'include', short: 'expression', label: 'Expression (-i), for “those for which the expression is true”', type: 'text', default: 'FMT/DP<10', help: 'e.g. FMT/DP<10 or GQ<20' },
+        { name: 'new_gt', short: 'new', label: 'New genotype (-n)', type: 'select', default: '0', options: [['0', 'the reference allele (0)'], ['.', 'missing (.)'], ['M', 'the major allele (M)'], ['m', 'the minor allele (m)'], ['p', 'phased (p): 0/1 becomes 0|1'], ['u', 'unphased (u): 1|0 becomes 0/1']] },
+        { name: 'output_type', short: 'output type', label: 'Output type', type: 'select', default: 'z', options: [['z', 'compressed VCF'], ['v', 'uncompressed VCF'], ['b', 'compressed BCF']] }
+      ],
+      outputs: [{ name: 'output', short: 'VCF', ext: (p) => (p.output_type === 'v' ? 'vcf' : p.output_type === 'b' ? 'bcf' : 'vcf_bgzip'), file: 'output', label: (ins) => L('bcftools setGT', ins) }],
+      command: (i, p) => (p.target_gt === 'q' && !String(p.include || '').trim() ? refuse('bcftools setGT: write the expression that chooses the genotypes (-i), such as FMT/DP<10.')
+        : `bcftools +setGT ${i.input_file} -O${p.output_type} -o output -- -t ${shq(p.target_gt)} -n ${shq(p.new_gt)}${p.target_gt === 'q' ? ` -i ${shq(p.include)}` : ''}`),
+      help: '<p>Changes the genotypes you choose into another: missing genotypes into the reference allele (an assumption, not data – some tools want it), genotypes with too few reads into missing ones (<i>those for which the expression is true</i>, with an expression such as FMT/DP&lt;10), or unphased genotypes into phased ones. The number of alleles it changed is in the job’s messages.</p>'
+    },
+    {
+      id: 'bcftools_plugin_split_vep', toolId: `${TS}/iuc/bcftools_plugin_split_vep/bcftools_plugin_split_vep/1.10`, name: 'bcftools split-vep', desc: 'plugin Extract fields from structured annotations such as INFO/CSQ created by bcftools/csq or VEP', version: '1.10', section: 'Variant calling', needs: 'bcftools',
+      requirements: [['bcftools', '1.21']],
+      cite: ['samtools2009', 'samtools_bcftools2021'],
+      inputs: [{ name: 'input_file', short: 'VCF', label: 'VCF/BCF Data, annotated by VEP (INFO/CSQ) or bcftools csq (INFO/BCSQ)', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
+      params: [
+        { name: 'format', short: 'format', label: 'Format (-f)', type: 'text', default: '%CHROM\\t%POS\\t%REF\\t%ALT\\t%Consequence\\t%SYMBOL\\t%Feature\\n', help: 'The fields of the annotation by name (%Consequence, %SYMBOL, %IMPACT …) beside those of bcftools query (%CHROM, %POS; per sample in [ ]: %GT). \\t is a tab, \\n the end of a line.' },
+        { name: 'select', short: 'transcripts', label: 'Transcripts (-s)', type: 'select', default: 'all', options: [['all', 'all: a line for each (-d)'], ['worst', 'the most severe consequence (-s worst)'], ['primary', 'the canonical transcript (-s primary: CANONICAL=YES)']] },
+        { name: 'annotation', short: 'tag', label: 'The INFO tag of the annotation (-a)', type: 'text', default: 'CSQ', help: 'CSQ for VEP, BCSQ for bcftools csq' },
+        { name: 'header', short: 'header', label: 'Print a header line (-H)', type: 'bool', default: true }
+      ],
+      outputs: [{ name: 'output', short: 'table', ext: 'tabular', file: 'output.tsv', label: (ins) => L('bcftools split-vep', ins) }],
+      command: (i, p) => `bcftools +split-vep ${i.input_file} -a ${shq(String(p.annotation || 'CSQ').trim() || 'CSQ')}${p.select === 'worst' || p.select === 'primary' ? ` -s ${p.select}` : ' -d'}${p.header ? ' -H' : ''} -f ${shq(p.format)} > output.tsv`,
+      help: '<p>The Variant Effect Predictor (VEP) writes what it found about each variant into one INFO field, CSQ: for each allele and transcript, fields separated by |. This tool takes them apart into a table of the fields you name – the consequence, the gene, the transcript, the impact – with those of the VCF itself. Its fields are named in the file’s header: in the terminal, <code>bcftools +split-vep -l FILE</code> lists them. Try it with <code>/data/examples/family/trio-csq.vcf</code>.</p>'
+    },
+    {
+      id: 'bcftools_plugin_mendelian', toolId: `${TS}/iuc/bcftools_plugin_mendelian/bcftools_plugin_mendelian/1.10`, name: 'bcftools mendelian', desc: 'plugin Count Mendelian consistent / inconsistent genotypes', version: '1.10', section: 'Variant calling', needs: 'bcftools',
+      requirements: [['bcftools', '1.21']],
+      cite: ['samtools2009', 'samtools_bcftools2021'],
+      inputs: [
+        { name: 'input_file', short: 'VCF', label: 'VCF/BCF Data', ext: ['vcf_bgzip', 'vcf', 'bcf'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] },
+        { name: 'ped', short: 'PED', label: 'PED file (-P): family, person, father, mother, sex – or name the trio below', ext: ['txt', 'tabular'], nice: 'family.ped', pick: /\.ped$/i, optional: true }
+      ],
+      params: [
+        { name: 'trio', short: 'trio', label: 'The trio (-p), without a PED file: child,father,mother', type: 'text', default: '', help: 'The sample names, as in the VCF: e.g. child,father,mother' },
+        { name: 'mode', short: 'mode', label: 'Output (-m)', type: 'select', default: 'c', options: [['c', 'counts: a summary of the consistent and inconsistent trios (text)'], ['e', 'the sites with a Mendelian error (VCF)'], ['a', 'every site, with INFO/MERR: the number of inconsistent trios (VCF)'], ['d', 'every site, the genotypes of inconsistent trios set to missing (VCF)']] }
+      ],
+      outputs: [{ name: 'output', short: 'result', ext: (p) => (p.mode === 'c' ? 'txt' : 'vcf'), file: 'output', label: (ins) => L('bcftools mendelian', ins) }],
+      command: (i, p) => (!i.ped && !String(p.trio || '').trim() ? refuse('bcftools mendelian: give a PED file, or name the trio: child,father,mother.')
+        : `bcftools +mendelian2 ${i.input_file} ${i.ped ? `-P ${i.ped}` : `-p ${shq(String(p.trio).replace(/\s+/g, ''))}`} -m ${p.mode} -o output`),
+      help: '<p>Checks each genotype of a child against those of its parents (the trios of a PED file, or one trio named). Counts gives a summary: the sites where the trio is consistent, those with a Mendelian error – an allele of the child that neither parent has, or a genotype that cannot be inherited – and those with a missing genotype. The other outputs are VCF: the sites with an error, or every site with the number of inconsistent trios (INFO/MERR), or with their genotypes set to missing. The Tool Shed’s tool runs the plugin <i>mendelian</i> of bcftools 1.10; bcftools 1.21 replaced it with <i>mendelian2</i>, which this one runs: the outputs are those of mendelian2. Try it with <code>/data/examples/family/trio-csq.vcf</code> and <code>family.ped</code>.</p>'
     },
     /* ---------- Intervals ---------- */
     {

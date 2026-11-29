@@ -35,8 +35,8 @@ grep-perl-build/               how GNU grep 3.11 with PCRE2 10.42 ("grep -P") wa
                                  course: build script, one added function, instructions
 genomics-wasm-build/           how BWA, BWA-MEM2, HISAT2, FreeBayes, featureCounts, StringTie,
                                  kallisto, Salmon, mosdepth, Cutadapt, MACS3, LoFreq, SomaticSniper,
-                                 Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, Delly
-                                 and minigraph were compiled (the recipes of the genomics-wasm
+                                 Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, Delly,
+                                 minigraph and BCFtools were compiled (the recipes of the genomics-wasm
                                  project: scripts, patches, the files that replace upstream ones,
                                  lock files with the SHA-256 of every source archive),
                                  how they were linked for this site's runner (workbench/relink-*.sh),

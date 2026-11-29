@@ -165,12 +165,11 @@ change, and can check a file, is ../licenses/local-patches/fix-day-of-year.py.
 
 What the page does around the programs (assets/js/tools-wasm.js) – not changes to the programs
 -----------------------------------------------------------------------------------------------
-- Thread options are taken out, with a note in the terminal: samtools -@/--threads, bcftools
-  --threads, minimap2 -t, bgzip -@/--threads. In a browser tab these builds have one thread, and
+- Thread options are taken out, with a note in the terminal: samtools -@/--threads, minimap2 -t,
+  bgzip -@/--threads. In a browser tab these builds have one thread, and
   asked for more they stop or abort. (fastp and bowtie2 take the option and use one thread.)
 - bowtie2 and bowtie2-build call the programs with "--wrapper basic-0", as Bowtie 2's wrapper
   scripts do; the wrapper-only options --un/--al… are refused with an explanation.
-- bcftools +PLUGIN is refused with an explanation (no shared libraries in a web page).
 - gzip, gunzip, zcat, zgrep are carried out by bgzip (and grep): several files one after the
   other, "gzip -c A B > AB.gz", "zcat A.gz B.gz"; "zcat -f" passes a file through that is not
   compressed. The page follows GNU gzip's rules for names (a file that has the suffix already

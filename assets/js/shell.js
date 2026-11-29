@@ -162,7 +162,7 @@
     [/^(plink|plink1|plink1\.9|plink19|gcta|gcta64|regenie|bolt|saige|admixture|smartpca|king)$/, 'is not installed in this terminal. For genotypes – quality control, LD, kinship, association – there is PLINK 2 (plink2).'],
     [/^(manta|configManta\.py|lumpy|lumpyexpress|smoove|gridss|svaba|sniffles|sniffles2|cuteSV|pbsv|svim|tiddit|cnvkit\.py|cnvnator|SURVIVOR|jasmine|truvari)$/, 'is not installed in this terminal. For structural variants and copy number there is Delly (delly sr, lr, asm, cnv, merge, filter).'],
     [/^(vg|pggb|cactus|odgi|gfatools|GraphAligner|Bandage|k8)$/, 'is not installed in this terminal. For pangenome graphs there is minigraph (it builds them, and maps sequences to them).'],
-    [/^(gatk|picard|varscan|deepvariant|strelka|octopus|vardict|snpEff|SnpSift|vep|annovar|vcftools|igv|qualimap|sambamba|bamtools)$/, 'is not installed in this terminal. For variants there are bcftools (mpileup, call, filter, view, query, stats, norm) and freebayes – and lofreq, bam-somaticsniper and Strelka2 for somatic variants; for alignments samtools and bedtools.'],
+    [/^(gatk|picard|varscan|deepvariant|strelka|octopus|vardict|snpEff|SnpSift|vep|annovar|vcftools|igv|qualimap|sambamba|bamtools)$/, 'is not installed in this terminal. For variants there are bcftools (mpileup, call, filter, view, query, stats, norm, and its plugins: bcftools plugin -l) and freebayes – and lofreq, bam-somaticsniper and Strelka2 for somatic variants; for alignments samtools and bedtools.'],
     [/^(python|python3|python2|pip|pip3|R|Rscript|perl|ruby|java|julia|node|ipython|jupyter)$/, 'is not installed in this terminal. There is the shell with its text tools: awk, sed, grep, sort, cut, jq …'],
     [/^(conda|mamba|micromamba|apt|apt-get|yum|dnf|brew|docker|singularity|apptainer|snakemake|nextflow|git|make|module)$/, 'is not available: nothing can be installed in this terminal. Type  help  to see the programs that are here.'],
     [/^(wget|curl|ssh|scp|rsync|ping|ftp|sftp)$/, 'is not available: this terminal has no network access. The data is in ~/data.'],
@@ -183,7 +183,7 @@
     [/^(alias|unalias)$/, 'is not available in this terminal. Write a function instead:  ll() { ls -l "$@"; }']
   ];
   /* A command failed for a reason of THIS terminal: a program that is not here (python3, bwa), or something a
-     program cannot do in a web page (bcftools plugins). On Linux the same command would work, and do more. The
+     program cannot do in a web page (samtools tview without -d). On Linux the same command would work, and do more. The
      names are noted; assistant.js empties the list before each command of an agent and reads it afterwards. */
   function notHere(what) {
     MG.hereLog = MG.hereLog || [];

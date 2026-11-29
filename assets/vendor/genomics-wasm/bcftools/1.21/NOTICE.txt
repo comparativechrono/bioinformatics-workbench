@@ -1,0 +1,38 @@
+BCFtools 1.21 – bcftools, with all 39 of its plugins built into the program
+Licence: MIT/Expat (LICENSE.bcftools, Genome Research Ltd. – the file offers the GPL as well, and makes it the licence
+only of a build with the GNU Scientific Library, which this is not); the code of Edlib in it is MIT, its notice in
+LICENSE.bcftools. It is linked with HTSlib 1.21 and the htscodecs inside it (MIT/Expat and modified BSD: LICENSE.htslib,
+LICENSE.htscodecs.md), zlib 1.3.1 (LICENSE.zlib), bzip2 1.0.8 (BSD-style: LICENSE.bzip2) and the liblzma of XZ Utils
+5.4.6, which is in the public domain (COPYING.xz, which also names the GPL and LGPL texts of the other parts of XZ
+Utils: COPYING.GPLv2.xz, COPYING.GPLv3.xz, COPYING.LGPLv2.1.xz – those parts, its command-line tools and scripts, are
+not built). The loader is Emscripten's runtime (MIT and NCSA: LICENSE.emscripten). Upstream source: the release archives
+of bcftools 1.21 (https://github.com/samtools/bcftools/releases/tag/1.21, SHA-256
+528a4cc1d3555368db75a700b22a3c95da893fd1827f6d304716dfd45ea4e282) and HTSlib 1.21
+(https://github.com/samtools/htslib/releases/tag/1.21, SHA-256
+84b510e735f4963641f26fd88c8abdee81ff4cb62168310ae716636aac0f1823); those of the libraries, with their SHA-256, are
+listed in ../../../licenses/genomics-wasm-build/tools/hts/versions.lock.json. The changes made to bcftools:
+../../../licenses/genomics-wasm-build/tools/hts/portability-1.21.patch and prepare-plugins.py, explained in README.md
+and PORTABILITY.md there.
+
+Compiled to WebAssembly by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit
+e6e8e11: its port of HTSlib's tools, tools/hts), with Emscripten 3.1.64, without threads. bcftools.mjs and bcftools.wasm
+are used here as that project's script built them (the build is described in ../../../licenses/genomics-wasm-build/);
+built twice, they were the same byte for byte. The port: bcftools stats adds up depths, and the consensus caller (call
+-c) its likelihoods, in 64 bits, as on Linux, where wasm32 would use 32 (portability-1.21.patch); and each of the 39
+plugins of bcftools 1.21 is compiled into the program, the global symbols of each with a prefix of its own – so that
+each keeps the state and helpers a shared library of its own would have – and a table of them takes the place of the
+loader of shared libraries (prepare-plugins.py, which also gives +GTisec's table of 64-bit numbers its right size).
+bcftools' own parsing of options, its filters and the plugins' code are unchanged. Each command runs in a worker of its
+own (assets/js/threads-worker.mjs), in any page: bcftools needs no cross-origin isolation. Its memory can grow to 2 GB.
+
+In the workbench's terminal: --threads N is left out, with a note. bcftools is given the files that its arguments name,
+with their index files (.tbi, .csi, .fai …), the files that the lists of merge -l, concat -f and mpileup -b name, and
+the file of -R, -T or -S written ^FILE (assets/js/tools-wasm.js: bcftoolsListed). Not here: plugins from files (.so,
+BCFTOOLS_PLUGINS), polysomy (which needs the GNU Scientific Library), files on the internet (HTSlib was built without
+libcurl), and the scripts that come with bcftools (plot-vcfstats, guess-ploidy.py, color-chrs.pl …).
+
+Checked against bcftools 1.21 built natively from the same sources (genomics-wasm's comparison: 62 of 62 cases in
+Node.js 22 and in Chromium, against the unchanged native program, with its plugins as shared libraries, and the native
+program with the port's changes – every plugin among them), and in the workbench, against the unchanged native program,
+with the example data: every bcftools command of the help pages and more, and Galaxy's bcftools tools – the same files
+and output, byte for byte, but for the date in the header lines that record bcftools' commands, and the same messages.

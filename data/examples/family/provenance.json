@@ -1,0 +1,34 @@
+{
+ "description": "SYNTHETIC data for the plugins of bcftools 1.21: a VCF of twelve sites in a child, its father and mother and an unrelated person, with VEP-style annotations; the family as a PED file; and five sites of the trio whose Mendelian answers are known. From the HTS test data of the genomics-wasm project.",
+ "genomicsWasm": {
+  "repository": "https://github.com/comparativechrono/genomics-wasm",
+  "commit": "e6e8e11c2a27b6b40393d38a6a07af6b0ef4f257",
+  "dataset": "datasets/hts (README.md, manifest.json) – copied to assets/vendor/licenses/genomics-wasm-build/datasets/hts/",
+  "generator": "scripts/fetch-hts-test-data.py (deterministic: --verify checks every file against datasets/hts/manifest.json) – copied to assets/vendor/licenses/genomics-wasm-build/scripts/"
+ },
+ "licence": "MIT: the genomics-wasm project's licence, which covers its generated test data.",
+ "synthetic": true,
+ "files": {
+  "trio-csq.vcf": {
+   "genomics-wasm file": "datasets/hts/common/trio-csq.vcf",
+   "what": "twelve sites in child, father, mother and unrelated, with GT, DP, AD, PL, GP and a VEP-style INFO/CSQ",
+   "bytes": 4148,
+   "sha256": "238d13aa1018fc74dc71e207301b6478623cbe2a23657b2ea91d42adf81a733c",
+   "transformation": "Unchanged."
+  },
+  "family.ped": {
+   "genomics-wasm file": "datasets/hts/common/family.ped",
+   "what": "the family: child (male, affected) of father and mother; unrelated",
+   "bytes": 88,
+   "sha256": "affef4690143a5fa7684420a10c995196923f09d795982608a491b935044e973",
+   "transformation": "Unchanged."
+  },
+  "trio-truth.vcf": {
+   "genomics-wasm file": "datasets/hts/common/trio-truth.vcf",
+   "what": "five sites of the trio with known answers: one new allele in the child, one transmitted and one untransmitted parental singleton",
+   "bytes": 429,
+   "sha256": "55a774f78a7a8b321188e2a53973e4a27f91fa0aba727d74691bc1c2ce5be78a",
+   "transformation": "Unchanged."
+  }
+ }
+}

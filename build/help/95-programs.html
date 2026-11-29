@@ -3,7 +3,7 @@
 <p class="lede">Results depend on versions: cite the ones you used, with the papers of the programs (<i>To cite</i>; in full at the end of each program's help page). <code>help</code> in the terminal prints this list too; <code>NAME --version</code> one program's.</p>
 
 <h2>The terminal's bioinformatics programs</h2>
-<p>The real programs, compiled to WebAssembly (most by the Biowasm project; BWA, BWA-MEM2, HISAT2, FreeBayes, featureCounts, StringTie, kallisto, Salmon, mosdepth, Cutadapt, MACS3, LoFreq, SomaticSniper, Strelka2, Kraken2, Bracken, bustools, Prodigal, HMMER, PLINK 2, Delly and minigraph by the genomics-wasm project). Galaxy runs the same ones.</p>
+<p>The real programs, compiled to WebAssembly (most by the Biowasm project; BWA, BWA-MEM2, HISAT2, FreeBayes, featureCounts, StringTie, kallisto, Salmon, mosdepth, Cutadapt, MACS3, LoFreq, SomaticSniper, Strelka2, Kraken2, Bracken, bustools, Prodigal, HMMER, PLINK 2, Delly, minigraph and BCFtools by the genomics-wasm project). Galaxy runs the same ones.</p>
 <table>
 <tr><th>Program</th><th>Version</th><th>For</th><th>To cite</th></tr>
 <tr><td>fastp</td><td>0.20.1</td><td>read quality control and trimming</td><td><!--CITE-SHORT: fastp--></td></tr>
@@ -23,7 +23,7 @@
 <tr><td>MACS3 (<code>macs3 callpeak</code>, <code>hmmratac</code>, <code>bdgcmp</code> …; with hmmlearn 0.3.3)</td><td>3.0.5</td><td>peaks of ChIP-seq (with or without a control), ATAC-seq (HMMRATAC) and the like. It runs in the Python of Cutadapt, with NumPy 2.4.6, SciPy 1.18.0, scikit-learn 1.8.0, pandas 3.0.2, h5py 3.13.0 and AnnData 0.10.9; one process</td><td><!--CITE-SHORT: macs3--></td></tr>
 <tr><td>SAMtools</td><td>1.17</td><td>SAM/BAM files: sort, index, view, statistics, depth, faidx</td><td><!--CITE-SHORT: samtools--></td></tr>
 <tr><td>mosdepth</td><td>0.3.14</td><td>read depth per base, window or region</td><td><!--CITE-SHORT: mosdepth--></td></tr>
-<tr><td>BCFtools</td><td>1.10</td><td>variant calling and VCF/BCF files</td><td><!--CITE-SHORT: bcftools--></td></tr>
+<tr><td>BCFtools (with all 39 of its plugins: <code>bcftools +NAME</code>; with HTSlib 1.21)</td><td>1.21</td><td>variant calling and VCF/BCF files; allele frequencies, Hardy–Weinberg, LD pruning, the annotations of VEP, the genotypes of families (the plugins)</td><td><!--CITE-SHORT: bcftools--></td></tr>
 <tr><td>FreeBayes</td><td>1.3.6</td><td>variant calling (haplotype-based)</td><td><!--CITE-SHORT: freebayes--></td></tr>
 <tr><td>LoFreq (<code>lofreq call</code>, <code>indelqual</code>, <code>somatic</code> …)</td><td>2.1.5</td><td>variant calling at low frequencies; somatic variants of a tumour and its normal</td><td><!--CITE-SHORT: lofreq--></td></tr>
 <tr><td>SomaticSniper (<code>bam-somaticsniper</code>)</td><td>1.0.5.0</td><td>somatic SNVs of a tumour and its normal</td><td><!--CITE-SHORT: somaticsniper--></td></tr>

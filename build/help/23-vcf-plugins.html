@@ -1,0 +1,84 @@
+<!-- id: h-bcftools-plugins | title: bcftools plugins | group: Terminal and programs | summary: The 39 plugins of bcftools 1.21: allele frequencies and Hardy–Weinberg tests by population, LD pruning, the annotations of VEP, families and de novo variants, genotypes set or changed | keys: bcftools plugin plugins +fill-tags fill-tags allele frequency af ac an maf hwe hardy-weinberg exchet excess heterozygosity population super-population 1000 genomes panel +prune prune ld linkage disequilibrium +counts counts +split-vep split-vep vep csq consequence annotation transcript canonical +mendelian2 mendelian mendelian error trio family pedigree ped de novo +trio-dnm2 trio-dnm2 dnm +trio-stats +setGT setgt missing genotype +missing2ref +guess-ploidy sex +fixref +tag2tag +dosage +frameshifts +af-dist +smpl-stats +split +scatter vcftools -->
+<h1><!--ICON:pkg-->bcftools plugins</h1>
+<p class="lede">Besides its commands – <code>view</code>, <code>query</code>, <code>filter</code>, <code>call</code> and the others – bcftools has <b>plugins</b>: smaller programs for one job each, run as <code>bcftools +NAME</code>. They work out allele frequencies and test Hardy–Weinberg equilibrium, population by population; prune variants in linkage disequilibrium; take apart the annotations that VEP writes; check the genotypes of a family against the rules of inheritance and look for new mutations in a child; and set or change genotypes. On a computer they are separate files that bcftools loads; here all 39 plugins of bcftools 1.21 are built into the program.</p>
+<p>The examples work in a folder of your own: <button class="do" type="button" data-term-run="mkdir -p ~/plugins && cd ~/plugins">mkdir -p ~/plugins &amp;&amp; cd ~/plugins</button></p>
+
+<h2>Running a plugin</h2>
+<pre class="code" data-run="term"><code>bcftools plugin -l | head
+bcftools plugin -lv | grep -A1 '^-- fill-tags'
+bcftools +counts /data/examples/plink2/1kg-phase3-chr21.vcf.gz</code></pre>
+<p><code>bcftools plugin -l</code> lists the plugins, and <code>-lv</code> adds a line on what each does. A plugin is run with its name after a <code>+</code> and a VCF or BCF file. Options of bcftools itself come next – <code>-o</code> and <code>-O</code> for the output, <code>-r</code> or <code>-i</code> to restrict the sites – and the plugin's own options after <code>--</code>. Some plugins take all their options without the <code>--</code>; <code>bcftools +NAME -h</code> prints the options of a plugin and says which way it works. <code>+counts</code> counts the samples, SNPs, indels and sites of a file: the example file holds the first 600 variants of chromosome 21 for the 2,504 people of the 1000 Genomes Project.</p>
+
+<h2>Allele frequencies, population by population</h2>
+<p>The 1000 Genomes Project sampled 26 populations on five continents, grouped into five super-populations: African (AFR), American (AMR), East Asian (EAS), European (EUR) and South Asian (SAS). The project's panel file says which person belongs to which:</p>
+<pre class="code" data-run="term"><code>K=/data/examples/plink2
+head -3 $K/integrated_call_samples_v3.20130502.ALL.panel
+tail -n +2 $K/integrated_call_samples_v3.20130502.ALL.panel | cut -f 1,3 > superpop.txt
+cut -f 2 superpop.txt | sort | uniq -c</code></pre>
+<p><code>K</code> stands for the folder in the commands below: if you open a new terminal, set it again. <code>superpop.txt</code> now has a sample name and its super-population on each line – the form that <code>+fill-tags -S</code> reads:</p>
+<pre class="code" data-run="term"><code>bcftools +fill-tags $K/1kg-phase3-chr21.vcf.gz -Oz -o tagged.vcf.gz -- -S superpop.txt -t AF,AC_Het,HWE,ExcHet
+bcftools view -h tagged.vcf.gz | grep -E '^##INFO=&lt;ID=(AF|HWE)_EUR'
+bcftools query -i 'AF>0.05' -f '%ID\t%AF\t%AF_AFR\t%AF_EAS\t%AF_EUR\t%EUR_AF\n' tagged.vcf.gz | head -5</code></pre>
+<p><code>-t</code> names the tags to work out from the genotypes – <code>AF</code> the frequency of the alternative allele, <code>AC_Het</code> the number of heterozygous genotypes, <code>HWE</code> and <code>ExcHet</code> two tests of Hardy–Weinberg equilibrium – and <code>-S</code> works them out once more for each group of samples, as <code>AF_AFR</code>, <code>AF_EUR</code> and so on. The 1000 Genomes release has frequencies of its own in the file: the last two columns, <code>AF_EUR</code> worked out here and the project's <code>EUR_AF</code>, agree (the project's rounded to four places).</p>
+
+<h2>Hardy–Weinberg, and a region that misleads</h2>
+<p>Under Hardy–Weinberg equilibrium, an allele with frequency <i>p</i> is carried by a fraction 2<i>p</i>(1 − <i>p</i>) of people as heterozygotes. <code>HWE</code> is the p-value of the test that the genotypes fit that; <code>ExcHet</code> the p-value of a one-sided test for more heterozygotes than that – a value near 0 means far too many.</p>
+<pre class="code" data-run="term"><code>bcftools query -i 'AF>0.05' -f '%ID\t%POS\t%AF\t%AC_Het\t%HWE\t%ExcHet\t%ExcHet_EUR\n' tagged.vcf.gz | head -6
+bcftools query -i 'AF>0.05' -f '%ID\n' tagged.vcf.gz | wc -l
+bcftools query -i 'AF>0.05 && ExcHet&lt;1e-6' -f '%ID\n' tagged.vcf.gz | wc -l
+bcftools query -i 'ID="rs78200054"' -f '[%GT\n]' tagged.vcf.gz | sort | uniq -c</code></pre>
+<p>Of the 28 variants with a frequency above 5%, 26 have far more heterozygotes than they should – and not because the populations were pooled: people from populations with different frequencies, taken together, give <i>fewer</i> heterozygotes than expected, not more. The excess is there within the Europeans alone, at all 28 (<code>ExcHet_EUR</code>), and at most of them within each of the other super-populations too. rs78200054 has a frequency of 0.47, so about 1,250 of the 2,504 people should be heterozygous; 2,192 are, and only 73 carry the alternative allele twice. That is the mark of a duplicated sequence: reads from two copies, which differ at that base, are mapped to one place, and nearly everyone looks heterozygous there. These variants lie at the very start of chromosome 21's sequence, on its short arm next to the centromere, which is rich in such duplications. A test of Hardy–Weinberg equilibrium is one of the usual filters before an association study for that reason – PLINK 2's <code>--hardy</code> and <code>--hwe</code> do the same (see <a href="#h-plink2">PLINK 2</a>).</p>
+
+<h2>Pruning variants in linkage disequilibrium</h2>
+<pre class="code" data-run="term"><code>bcftools +prune -m 0.2 tagged.vcf.gz -Oz -o pruned.vcf.gz
+bcftools view -H pruned.vcf.gz | wc -l
+bcftools +prune -m 0.2 -i 'AF>0.05' tagged.vcf.gz | bcftools view -H | wc -l</code></pre>
+<p><code>+prune -m 0.2</code> goes along the chromosome and leaves out every variant whose genotypes correlate with those of a variant it has kept, within 100 kb (<code>-w</code>), with an r² above 0.2: of the 600 variants, 461 remain. Rare variants are seldom correlated with others; of the 28 common ones (<code>-i 'AF&gt;0.05'</code>, which also leaves out the rest), 13 remain. A principal component analysis or a test of relatedness wants variants like these, each standing for itself (PLINK 2's <code>--indep-pairwise</code> does it too).</p>
+
+<h2>A family: Mendelian errors and new mutations</h2>
+<p><code>/data/examples/family/</code> holds a small synthetic VCF of twelve sites in four people – a child, its father and mother, and an unrelated woman – with annotations in the style of VEP, and a PED file that says who is whose child:</p>
+<pre class="code" data-run="term"><code>F=/data/examples/family
+cat $F/family.ped
+bcftools query -H -f '%POS\t%REF\t%ALT[\t%GT]\n' $F/trio-csq.vcf</code></pre>
+<p>The columns of the PED file: the family, the person, the father and the mother (0: not in the file), the sex (1 male, 2 female) and the phenotype (1 unaffected, 2 affected). The child is a boy, affected; <code>F</code>, like <code>K</code>, holds a folder.</p>
+<pre class="code" data-run="term"><code>bcftools +mendelian2 $F/trio-csq.vcf -P $F/family.ped | grep -v '^#'
+bcftools +mendelian2 $F/trio-csq.vcf -P $F/family.ped -m e | bcftools query -f '%POS[\t%SAMPLE=%GT]\n'</code></pre>
+<p><code>+mendelian2</code> finds the trios that the PED file describes and checks each genotype of the child against those of its parents. By default (<code>-m c</code>) it counts: seven sites where the trio is consistent, two with a Mendelian error, three where a genotype of the trio is missing. <code>-m e</code> writes the sites with an error. At 121 the child is heterozygous and both parents are homozygous for the reference allele: the child has an allele that neither parent has – a new (de novo) mutation, or a mistake in a genotype. At 281 the child carries the alternative allele twice, and its mother has none: that cannot be inherited. <code>-m a</code> adds the number of inconsistent trios to each site as <code>INFO/MERR</code>, and <code>-m d</code> sets their genotypes to missing.</p>
+<pre class="code" data-run="term"><code>bcftools view -e 'GT="hap"' $F/trio-csq.vcf | bcftools +trio-dnm2 -P $F/family.ped --with-pAD | bcftools query -f '%POS\t%REF\t%ALT[\t%DNM]\n' | sort -k4,4gr | head -3</code></pre>
+<p><code>+trio-dnm2</code> weighs the evidence for a new mutation at each site, from the reads that support each allele in the three people (<code>FORMAT/AD</code>; real data from <code>bcftools mpileup -a AD,QS</code> would let it use the base qualities too, without <code>--with-pAD</code>), and writes a score as <code>FORMAT/DNM</code> in the child: the logarithm of the probability of a new mutation, so the closer to 0, the more likely. The sites 121 and 281 come first. It reads diploid genotypes only, so the one site where the genotypes are haploid (221) is left out first. <code>+trio-stats</code> counts the errors, the transmitted and the untransmitted alleles of each trio, and <code>+parental-origin</code> says from which parent a child has a deletion or a duplication.</p>
+
+<h2>The annotations of VEP</h2>
+<p>The Variant Effect Predictor (VEP) writes what it found about each variant into one INFO field, <code>CSQ</code>: for each allele and each transcript, a list of fields separated by <code>|</code>. <code>+split-vep</code> takes them apart:</p>
+<pre class="code" data-run="term"><code>bcftools +split-vep -l $F/trio-csq.vcf
+bcftools +split-vep $F/trio-csq.vcf -d -f '%POS\t%Consequence\t%SYMBOL\t%Feature\t%CANONICAL\n' | head -4
+bcftools +split-vep $F/trio-csq.vcf -s worst -f '%POS\t%Consequence\t%IMPACT[\t%GT]\n' | head -5</code></pre>
+<p><code>-l</code> lists the fields, as the header names them. <code>-f</code> writes the fields you name, as <code>bcftools query</code> does – with <code>-d</code>, one line for each transcript, where there are several. <code>-s worst</code> keeps the most severe consequence of each site, and <code>-s primary</code> the one on the canonical transcript (<code>CANONICAL=YES</code>). With <code>-c</code>, the fields become INFO tags of their own, and the usual filters work on them:</p>
+<pre class="code" data-run="term"><code>bcftools +split-vep $F/trio-csq.vcf -s worst -c Consequence,SYMBOL,IMPACT -Oz -o annotated.vcf.gz
+bcftools view -H -i 'Consequence~"frameshift"' annotated.vcf.gz | cut -f 1-5</code></pre>
+<p>VEP itself is not here – the recipe <a href="#h-recipe-variants">Reads to variants, in a notebook</a> uses its web service –, but a VCF file that VEP annotated on another computer can be read here like this one.</p>
+
+<h2>Setting genotypes</h2>
+<pre class="code" data-run="term"><code>bcftools +setGT $F/trio-csq.vcf -- -t . -n 0 | bcftools query -f '%POS[\t%GT]\n' | head -4
+bcftools +setGT $F/trio-csq.vcf -- -t q -n . -i 'FMT/DP&lt;15' | bcftools query -f '%POS[\t%GT:%DP]\n' | head -4</code></pre>
+<p><code>+setGT</code> changes the genotypes that <code>-t</code> chooses into what <code>-n</code> says: the first command sets the missing ones (<code>.</code>) to the reference allele (<code>0</code>), as some tools want – an assumption, not data. The second sets genotypes with fewer than 15 reads to missing: <code>-t q</code> picks the genotypes for which the expression of <code>-i</code> is true. It writes to its error output how many alleles it changed.</p>
+
+<h2>The others</h2>
+<p>Every plugin prints its options with <code>bcftools +NAME -h</code>, and most give examples. In brief:</p>
+<ul>
+  <li><b>Tags and counts</b>: <code>+fill-AN-AC</code> (AN and AC only; <code>+fill-tags</code> does more), <code>+af-dist</code> (how the genotypes are spread, given the allele frequencies), <code>+smpl-stats</code> and <code>+indel-stats</code> (per sample), <code>+check-sparsity</code> (samples without genotypes in a region), <code>+allele-length</code>, <code>+variant-distance</code> (the distance to the nearest variant), <code>+add-variantkey</code> and <code>+variantkey-hex</code> (VariantKey, a number for each variant).</li>
+  <li><b>Genotypes</b>: <code>+missing2ref</code>, <code>+fixploidy</code> (the ploidy of each sample and region), <code>+check-ploidy</code>, <code>+guess-ploidy</code> (the sex of each sample from the genotypes on chromosome X), <code>+tag2tag</code> (between GL, PL, GP and GT), <code>+dosage</code>, <code>+impute-info</code>, <code>+GTisec</code> and <code>+GTsubset</code> (genotypes shared by sets of samples), <code>+isecGT</code> (genotypes that differ between two files), <code>+contrast</code> (alleles and genotypes found in one group of samples and not the other), <code>+ad-bias</code> (sites where the fraction of reads with the alternative allele varies widely between samples).</li>
+  <li><b>Sites</b>: <code>+fixref</code> (the strand of the reference alleles, as genotyping arrays report them), <code>+fill-from-fasta</code> (REF or an INFO tag, from a FASTA file), <code>+frameshifts</code>, <code>+remove-overlaps</code>, <code>+gvcfz</code> (fewer, larger blocks in a gVCF).</li>
+  <li><b>Families</b>: <code>+trio-stats</code>, <code>+trio-switch-rate</code> (the phasing errors of a child against its parents), <code>+parental-origin</code>, <code>+color-chrs</code> (the stretches of chromosome that samples share, from phased genotypes – in a trio, which parent each stretch of the child's came from).</li>
+  <li><b>Files</b>: <code>+split</code> (a file for each sample: <code>bcftools +split $F/trio-csq.vcf -o by-sample</code>) and <code>+scatter</code> (a file for each stretch of the genome).</li>
+</ul>
+
+<h2>Here and on a computer</h2>
+<ul>
+  <li>The plugins of bcftools 1.21 are all here, and give the same results as bcftools 1.21 on Linux (see <a href="#h-programs">Programs and versions</a>). bcftools loads plugins from files (<code>.so</code>, found through <code>BCFTOOLS_PLUGINS</code>); a web page cannot, so here they are part of the program, and plugins of your own, or from other versions, cannot be added.</li>
+  <li>The scripts that come with some plugins, to draw their results – <code>guess-ploidy.py</code>, <code>color-chrs.pl</code>, <code>plot-vcfstats</code> – are not here: read the numbers into a notebook and plot them there.</li>
+  <li>bcftools runs on one thread here, and with 2 GB of memory at most: <code>--threads N</code> is left out, with a note.</li>
+  <li>vcftools is not here; for most of what it does there is a plugin or a command: <code>--freq</code> is <code>+fill-tags -t AF</code>, <code>--hardy</code> <code>+fill-tags -t HWE</code>, <code>--keep</code> <code>bcftools view -S</code>, and <code>--het</code> (the heterozygosity of each person) PLINK 2's <code>--het</code>.</li>
+</ul>
+<p>bcftools 1.21 here was compiled to WebAssembly by the genomics-wasm project, from bcftools' source, with each plugin built into the program. In the Galaxy tab, the tools <b>bcftools fill-tags</b>, <b>counts</b>, <b>setGT</b>, <b>split-vep</b> and <b>mendelian</b> (section Variant calling) run five of the plugins.</p>
+
+<!--CITE: bcftools-->

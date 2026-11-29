@@ -1,6 +1,6 @@
 BWA, BWA-MEM2, HISAT2, FreeBayes, featureCounts, StringTie, kallisto, Salmon, mosdepth, Cutadapt, LoFreq,
-SomaticSniper, Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, MACS3, Delly, minigraph and the R
-package locfit – from the genomics-wasm project
+SomaticSniper, Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, MACS3, Delly, minigraph, BCFtools and
+the R package locfit – from the genomics-wasm project
 ======================================================================================================================
 The WebAssembly builds of BWA 0.7.19, HISAT2 2.2.2 and FreeBayes 1.3.6 in ../../biowasm/, and of the
 R package locfit 1.5-9.12 in ../../r-packages/, come from the genomics-wasm project:
@@ -462,3 +462,67 @@ Delly and minigraph (added on 28 November 2026)
   fault; in WebAssembly it goes on, and the column matechr of FILE cannot be trusted for such reads. The terminal says
   so; the calls are not affected. The CPU time and the peak memory at the end of minigraph's messages are not measured
   in a browser (3 seconds and 0 GB, whatever it did).
+
+BCFtools with its plugins (added on 29 November 2026)
+  BCFtools 1.21 in ../../genomics-wasm/bcftools/1.21/, with all 39 of its plugins built into the program, and the
+  example data in data/examples/family/, come from the same project at commit e6e8e11 (its port of HTSlib's tools,
+  tools/hts, came in on 21 October 2026 – pull request 8, merged at 170e9f0 – and last changed at 184918b). It
+  replaced BCFtools 1.10 of the Biowasm project, which could not load plugins. Its parts of the repository, in its
+  layout:
+  scripts/           build-hts.py (native, native with the port's changes, WebAssembly: BCFtools, SAMtools and
+                     HTSlib's bgzip, tabix and htsfile, for 1.16 and 1.21), fetch-hts-test-data.py (the generator of
+                     the test data, which writes the same files each time)
+  tools/hts/         README.md (the build, the plugins, what is supported, the licences), PORTABILITY.md and the three
+                     patches for 1.21 (portability-1.21.patch for BCFtools, htslib-portability-1.21.patch,
+                     samtools-portability-1.21.patch), prepare-plugins.py (which builds each plugin into the program),
+                     abi-check.c, versions.lock.json (the release archives, with their SHA-256 and sizes, and the
+                     plugins of each version)
+  runtime/           hts.mjs and HTS.md: how genomics-wasm runs the programs. The workbench does not use this module:
+                     its terminal starts each command in a worker of its own (assets/js/threads-worker.mjs) and gives
+                     it its files (assets/js/tools-wasm.js)
+  datasets/hts/      README.md (what the test data is), manifest.json (every file, with its SHA-256)
+  No source code is included here: BCFtools is under the MIT/Expat licence (it would be under the GPL if built with
+  the GNU Scientific Library, which it is not), HTSlib under MIT/Expat and modified BSD, and the libraries built into
+  it are under permissive licences or in the public domain; their sources are the release archives that
+  versions.lock.json names. Of the bundle the build makes – bcftools, samtools, bgzip, tabix, htsfile and a library of
+  HTSlib for WebAssembly – the site uses bcftools.mjs and bcftools.wasm alone; SAMtools, bgzip and tabix stay
+  Biowasm's (1.17).
+  What was done for this site:
+    workbench/build-bcftools-for-workbench.sh   the build, step by step: the release archives downloaded first (the
+                                                build checks their SHA-256 and sizes), the build machine's folders
+                                                mapped out of the programs' strings, and the build without network
+                                                access
+  Nothing is linked again: bcftools runs as built. It starts no threads, so it needs no cross-origin isolated page.
+  Its file builtin-plugins.json (the plugins, their sources and symbols) is not here: it names the build machine's
+  folders, in the compiler's options; build-hts.py writes it beside the programs.
+
+  How it was made and checked (29 November 2026)
+  1. With build-hts.py all --version 1.21: BCFtools, SAMtools and HTSlib 1.21 from the unchanged release sources, with
+     bcftools' plugins as shared libraries (as upstream builds them); the same with the port's changes and the plugins
+     built in; and the WebAssembly programs, with Emscripten 3.1.64, and GCC 13.3.0 (Ubuntu 24.04) for the native
+     programs. The WebAssembly programs were built a second time (build-hts.py wasm --version 1.21): bcftools.mjs and
+     bcftools.wasm were the same, byte for byte.
+  2. The project's comparison passed in Node.js 22 and in Chromium (in pages that were not cross-origin isolated):
+     validate-hts.mjs --version 1.21, 62 of 62 cases, each run with the unchanged native programs (with their plugins
+     as shared libraries), the native programs with the port's changes and the WebAssembly ones – every one of the 39
+     plugins on real input, with checked results (VEP fields, allele counts and frequencies, Hardy–Weinberg, Mendelian
+     errors and trio statistics, new mutations, and the rest), calling with mpileup and both callers, normalisation,
+     indexes and region queries, and the portability cases (depths above 2^32, offsets above 4 GiB). Results are
+     compared exactly; only the lines that bcftools writes to record its version and command are left out.
+  In the workbench, with the example data, against the unchanged native bcftools 1.21, as an ordinary page and
+     cross-origin isolated: 100 command lines in the terminal, 89 of them with bcftools (241 checks) – every bcftools
+     command of the help pages Variant calling, bcftools plugins, Reads to variants, Shell scripts, Text and
+     Structural variants, and more: lists of files (merge -l, concat -f, mpileup -b), ^FILE, folders and prefixes
+     written (isec -p, +split, +scatter, convert), --write-index, the threads left out and the errors – and 19 jobs of
+     Galaxy's eleven bcftools tools, three of them refused as they should be (66 checks). The same files and output,
+     byte for byte – or, where bcftools writes the date into a header line of its command, the same but for that date
+     (compressed files once uncompressed, BCF as the records it holds) – and the same messages.
+
+  In the terminal of the workbench
+  bcftools runs this program. --threads N is left out, with a note (bcftools starts no threads here). bcftools is
+  given the files that its arguments name, with their index files (.tbi, .csi, .fai …), and also: the files that merge
+  -l LIST, concat -f LIST and mpileup -b LIST name, and the file of -R, -T or -S written ^FILE ("all but these") –
+  assets/js/tools-wasm.js: bcftoolsListed. What it writes anywhere in the terminal's folders comes back, index files
+  and folders among it. The plugins are those of bcftools 1.21: bcftools plugin -l lists them; plugins from files
+  (.so, BCFTOOLS_PLUGINS) cannot be added, nor can polysomy, which needs the GNU Scientific Library, nor files on the
+  internet (HTSlib was built without libcurl).

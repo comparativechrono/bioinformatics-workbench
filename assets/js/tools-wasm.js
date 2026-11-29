@@ -87,8 +87,51 @@
     // (pangenome graphs: it builds them from assemblies and maps sequences to them): one thread each, in any page.
     // Two commands of Delly read files that another file names: see dellyFlow
     delly:{name:'delly',module:'delly/2.8.2/delly.mjs',outputs:a=>DELLY_OUTS[a[0]]||['-o','--outfile'],flow:a=>a[0]==='merge'||dellyAlt(a)!=null?dellyFlow:null},
-    minigraph:{name:'minigraph',module:'minigraph/0.21/minigraph.mjs',outputs:()=>['-o']}
+    minigraph:{name:'minigraph',module:'minigraph/0.21/minigraph.mjs',outputs:()=>['-o']},
+    // bcftools 1.21, with all 39 of its plugins built into the program (bcftools +NAME): genomics-wasm's port of the
+    // HTSlib tools, one thread, in any page. The index of bcftools index, and of --write-index, goes beside its file.
+    // Files that another file names are handed over too: see bcftoolsListed
+    bcftools:{name:'bcftools',module:'bcftools/1.21/bcftools.mjs',outputs:a=>bcftoolsOuts(a),listed:a=>bcftoolsListed(a)}
   };
+  // bcftools' options that name what it writes: -o for every command and plugin (a file; for cnv and +split a folder),
+  // and these – isec -p (a folder), consensus -c (the chain), convert's prefixes, sort -T (its temporary folder) and
+  // +scatter -p (the prefix of its files)
+  const BCFTOOLS_OUTS={isec:['-p','--prefix'],consensus:['-c','--chain'],convert:['--hapsample','-h','--haplegendsample','-g','--gensample'],
+    sort:['-T','--temp-dir'],'+scatter':['-p','--prefix']};
+  function bcftoolsOuts(a){
+    const cmd=a[0]==='plugin'&&a[1]?'+'+a[1]:(a[0]||'');
+    return ['-o','--output','--output-file',...(BCFTOOLS_OUTS[cmd]||[])];
+  }
+  /* What bcftools reads because a file of its arguments names it: merge -l LIST and concat -f LIST (a VCF or BCF file
+     on each line), mpileup -b LIST (an alignment file on each line) – names relative to the working folder, as for
+     bcftools – and the file of -R, -T or -S written with ^ ("all but these": view -T ^exclude.bed). → a function that,
+     given how to read a file of the terminal, finds those names; or null */
+  const BCFTOOLS_LISTS={merge:['-l','--file-list'],concat:['-f','--file-list'],mpileup:['-b','--bam-list']};
+  const BCFTOOLS_BUT=['-R','--regions-file','-T','--targets-file','-S','--samples-file'];
+  function bcftoolsListed(args){
+    const lists=BCFTOOLS_LISTS[args[0]]||[],found=[];
+    for(let i=1;i<args.length;i++){
+      const a=args[i];
+      if(a==='--')break;
+      for(const o of [...lists,...BCFTOOLS_BUT]){
+        const v=a===o?args[i+1]:o.startsWith('--')?(a.startsWith(o+'=')?a.slice(o.length+1):null):(a.length>2&&a.startsWith(o)?a.slice(2):null);
+        if(v==null)continue;
+        if(a===o)i++;
+        found.push([lists.includes(o),v]);
+        break;
+      }
+    }
+    if(!found.length)return null;
+    return async({isFile,readText})=>{
+      const names=[];
+      for(const [list,v] of found){
+        if(!list){if(v.startsWith('^')&&v.length>1)names.push(v.slice(1));continue;}
+        if(!(await isFile(v)))continue;
+        for(const line of (await readText(v)).split(/\r?\n/)){const n=line.trim();if(n&&!n.startsWith('#'))names.push(n);}
+      }
+      return names;
+    };
+  }
   // Delly's options that name a file it writes, for each command: -o the calls (BCF, with its index NAME.csi); sr and
   // lr -d the reads of each structural variant (compressed); cnv -c the read depth in windows, -u the segments,
   // --statsfile its statistics
@@ -260,7 +303,7 @@
     ready:false, loading:null, cli:null, pipeN:0, mountN:0,
     synced:new Map(), placed:new Map(), managed:new Set(), dirs:new Set(), gone:[], denied:[], refused:[],
     gen:0, kept:new Map(), keepN:0,
-    versions:{fastp:'0.20.1',minimap2:'2.22',bowtie2:'2.4.2',bwa:'0.7.19','bwa-mem2':'2.2.1',hisat2:'2.2.2',freebayes:'1.3.6',stringtie:'3.0.3',kallisto:'0.52.0',mosdepth:'0.3.14',featurecounts:'2.1.1',salmon:'2.8.0',cutadapt:'5.2',macs3:'3.0.5',lofreq:'2.1.5',somaticsniper:'1.0.5.0',strelka2:'2.9.10',kraken2:'2.17.2',bracken:'3.1',prodigal:'2.6.3',hmmer:'3.4',bustools:'0.45.1',plink2:'2.0.0-b.1-dev',delly:'2.8.2',minigraph:'0.21',samtools:'1.17',bcftools:'1.10',htslib:'1.17',seqtk:'1.4',bedtools:'2.31.0',jq:'1.7',gawk:'5.1.0',grep:'3.7',sed:'4.8',coreutils:'8.32',diffutils:'3.10',kalign:'3.3.1',muscle:'3.8.1551',fasttree:'2.1.11','seq-align':'2017.10.18',wgsim:'0.3.1-r13',gffread:'0.12.7',lastz:'1.04.52'},
+    versions:{fastp:'0.20.1',minimap2:'2.22',bowtie2:'2.4.2',bwa:'0.7.19','bwa-mem2':'2.2.1',hisat2:'2.2.2',freebayes:'1.3.6',stringtie:'3.0.3',kallisto:'0.52.0',mosdepth:'0.3.14',featurecounts:'2.1.1',salmon:'2.8.0',cutadapt:'5.2',macs3:'3.0.5',lofreq:'2.1.5',somaticsniper:'1.0.5.0',strelka2:'2.9.10',kraken2:'2.17.2',bracken:'3.1',prodigal:'2.6.3',hmmer:'3.4',bustools:'0.45.1',plink2:'2.0.0-b.1-dev',delly:'2.8.2',minigraph:'0.21',samtools:'1.17',bcftools:'1.21',htslib:'1.17',seqtk:'1.4',bedtools:'2.31.0',jq:'1.7',gawk:'5.1.0',grep:'3.7',sed:'4.8',coreutils:'8.32',diffutils:'3.10',kalign:'3.3.1',muscle:'3.8.1551',fasttree:'2.1.11','seq-align':'2017.10.18',wgsim:'0.3.1-r13',gffread:'0.12.7',lastz:'1.04.52'},
     apath(abs) { return ROOT+abs; },
     ensure(status) {
       if(this.ready)return Promise.resolve(this.cli);
@@ -270,7 +313,7 @@
         if(!window.Aioli)await loadScript(base+'/aioli.js');
         status?.('Starting the local WebAssembly filesystem…');
         // 'base' holds the shared file system and never runs a program: a tool that aborts is replaced without losing the files
-        const specs=[['base','1.0.0'],['samtools','1.17'],['bcftools','1.10'],['htslib','1.17','bgzip'],['htslib','1.17','tabix'],['minimap2','2.22'],['bowtie2','2.4.2','bowtie2-align-s'],['bowtie2','2.4.2','bowtie2-build-s'],['bwa','0.7.19'],['bwa-mem2','2.2.1'],['hisat2','2.2.2'],['freebayes','1.3.6'],['stringtie','3.0.3'],['kallisto','0.52.0'],['mosdepth','0.3.14'],['fastp','0.20.1'],['seqtk','1.4'],['bedtools','2.31.0'],['jq','1.7'],['gawk','5.1.0'],['grep','3.7'],['grep','3.11','grep-perl'],['sed','4.8'],['diffutils','3.10','diff'],['diffutils','3.10','cmp'],['kalign','3.3.1'],['muscle','3.8.1551'],['fasttree','2.1.11'],['seq-align','2017.10.18','needleman_wunsch'],['seq-align','2017.10.18','smith_waterman'],['seq-align','2017.10.18','lcs'],['wgsim','2011.10.17'],['gffread','0.12.7'],['lastz','1.04.52'],...CORE.map(p=>['coreutils','8.32',p])];
+        const specs=[['base','1.0.0'],['samtools','1.17'],['htslib','1.17','bgzip'],['htslib','1.17','tabix'],['minimap2','2.22'],['bowtie2','2.4.2','bowtie2-align-s'],['bowtie2','2.4.2','bowtie2-build-s'],['bwa','0.7.19'],['bwa-mem2','2.2.1'],['hisat2','2.2.2'],['freebayes','1.3.6'],['stringtie','3.0.3'],['kallisto','0.52.0'],['mosdepth','0.3.14'],['fastp','0.20.1'],['seqtk','1.4'],['bedtools','2.31.0'],['jq','1.7'],['gawk','5.1.0'],['grep','3.7'],['grep','3.11','grep-perl'],['sed','4.8'],['diffutils','3.10','diff'],['diffutils','3.10','cmp'],['kalign','3.3.1'],['muscle','3.8.1551'],['fasttree','2.1.11'],['seq-align','2017.10.18','needleman_wunsch'],['seq-align','2017.10.18','smith_waterman'],['seq-align','2017.10.18','lcs'],['wgsim','2011.10.17'],['gffread','0.12.7'],['lastz','1.04.52'],...CORE.map(p=>['coreutils','8.32',p])];
         const tools=specs.map(([tool,version,program])=>({tool,version,program:program||tool,urlPrefix:`${base}/${tool}/${version}`,loading:'lazy',features:{}}));
         this.cli=await new window.Aioli(tools,{printInterleaved:false,urlCDN:base,debug:false});
         await mkdirp(this.cli,TMP); await mkdirp(this.cli,KEEP); this.ready=true; MG.bus.emit('wasm:ready',{}); return this.cli;
@@ -841,7 +884,12 @@
         r.removeTerm=r.remove||[];
         r.remove=r.removeTerm.map(p=>ROOT+p);
       }else{
-        const files=await this.inputsOf(args,T.outputs(args),{fs,before,cwd});
+        // (and the files that a file of the arguments names – bcftools merge -l LIST: T.listed)
+        const lister=T.listed&&T.listed(args);
+        const prog=v=>v.startsWith(ROOT+'/')?v:v.startsWith('/')?ROOT+MG.path.norm(v):MG.path.norm(cwd+'/'+v);
+        const listed=lister?await lister({isFile:async v=>{const t=before.get(prog(v));return !!(t&&!t.isDir);},
+          readText:async v=>new TextDecoder('utf-8').decode(await cli.fs.readFile(prog(v)))}):[];
+        const files=await this.inputsOf(listed.length?[...args,...listed.flatMap(n=>['',n])]:args,T.outputs(args),{fs,before,cwd});
         r=await this.spawn(T,{args,thisProgram:name||T.name,cwd,dirs,files,links,stdin:input,roots:[ROOT]});
         // (a file it was given that the program removed is removed here too – hmmpress on a pressed file removes three of
         // the four, as on Linux; not a file of the course data, nor a read-only one)
@@ -1164,7 +1212,7 @@
     'bowtie2-build':['bowtie2-build-s','2.4.2','Builds a Bowtie 2 index from a FASTA file (six .bt2 files)','bowtie2-build /data/examples/reads/reference.fa reference'],
     'bowtie2-build-s':['bowtie2-build-s','2.4.2','Builds a Bowtie 2 index (the program behind bowtie2-build)','bowtie2-build-s /data/examples/reads/reference.fa reference'],
     samtools:['samtools','1.17','Inspect, sort, index and transform SAM/BAM/CRAM','samtools sort -o mapped.bam mapped.sam\nsamtools index mapped.bam\nsamtools flagstat mapped.bam'],
-    bcftools:['bcftools','1.10','Genotype likelihoods, calling models, normalisation and VCF operations','bcftools mpileup -f /data/examples/reads/reference.fa mapped.bam | bcftools call -mv -Oz -o calls.vcf.gz\nbcftools view -H calls.vcf.gz | head\nUse bcftools COMMAND --help for the options of a command.'],
+    bcftools:['bcftools','1.21','VCF and BCF files: genotype likelihoods and calls, filters, normalisation, merging, statistics – and 39 plugins','bcftools mpileup -f /data/examples/reads/reference.fa mapped.bam -Ou | bcftools call -mv -Oz -o calls.vcf.gz\nbcftools index calls.vcf.gz                    (its index, calls.vcf.gz.csi; -t makes a .tbi)\nbcftools view -H calls.vcf.gz | head          (the records, without the header)\nbcftools query -f \'%CHROM\\t%POS\\t%REF\\t%ALT[\\t%GT]\\n\' calls.vcf.gz      (a table of the fields you name)\nbcftools stats calls.vcf.gz | grep ^SN        (the numbers of SNPs, indels …)\n\nThe plugins: bcftools +NAME FILE, with the options of the plugin after -- (or, for some, without it). All 39 of\nbcftools 1.21 are built into the program here; bcftools plugin -l lists them, bcftools plugin -lv says what each does.\nbcftools +fill-tags calls.vcf.gz -- -t AN,AC,AF,HWE     (tags worked out from the genotypes)\nbcftools +counts calls.vcf.gz                           (samples, SNPs, indels and sites)\nbcftools +split-vep -l /data/examples/family/trio-csq.vcf     (the fields of a VEP annotation; -f FORMAT takes them out)\nbcftools +mendelian2 /data/examples/family/trio-csq.vcf -P /data/examples/family/family.ped     (genotypes of a child that its parents cannot explain)\n\nUse bcftools COMMAND --help for the options of a command, and bcftools +NAME -h for those of a plugin. bcftools runs\non one thread here: --threads N is left out, with a note. Plugins of your own (.so files, BCFTOOLS_PLUGINS) cannot be\nloaded; polysomy, which needs the GNU Scientific Library, is not there, nor are files on the internet (http://, s3://).'],
     bgzip:['bgzip','1.17','Block gzip compression / decompression (BGZF files are valid gzip files)','bgzip -c INPUT > OUTPUT.gz'],
     tabix:['tabix','1.17','Index and query sorted tabular BGZF data','tabix -p vcf calls.vcf.gz'],
     seqtk:['seqtk','1.4','Toolkit for FASTA/FASTQ files: subsample, convert, trim, statistics','seqtk fqchk /data/examples/reads/NA12878_R1.fastq | head\nseqtk sample -s 11 /data/examples/reads/NA12878_R1.fastq 1000 > sample.fastq'],
@@ -1221,8 +1269,6 @@
     if(name==='samtools'&&ctx.args[0]==='tview'&&!ctx.args.some((x,i)=>/^-d[TH]$/.test(x)||(x==='-d'&&/^[TH]$/.test(ctx.args[i+1]||''))))throw here('samtools tview without -d',MG.shellUtil.userErr('samtools tview requires a terminal device; use samtools view instead – or samtools tview -d T -p CHR:POS FILE.bam REF.fa, which prints text.'));
     // samtools reheader -c CMD hands the header to another program – which a program cannot start here
     if(name==='samtools'&&ctx.args[0]==='reheader'&&ctx.args.some(x=>x==='-c'||x==='--command'||/^--command=/.test(x)))throw here('samtools reheader -c',MG.shellUtil.userErr("samtools reheader: -c (--command) runs another program on the header, and a program cannot start a program in this terminal. Do it in two steps:  samtools view -H in.bam | sed 's/old/new/' > header.sam  and then  samtools reheader header.sam in.bam > out.bam"));
-    // bcftools +NAME loads a plugin from a shared library, which a WebAssembly program in a web page cannot do
-    if(name==='bcftools'&&(/^\+/.test(ctx.args[0]||'')||(ctx.args[0]==='plugin'&&ctx.args.length>1&&ctx.args[1]!=='-l'&&ctx.args[1]!=='--list-plugins')))throw here('the plugins of bcftools',MG.shellUtil.userErr(`bcftools: plugins (${ctx.args[0]==='plugin'?'bcftools plugin NAME':ctx.args[0]}) are not available in this build. The built-in commands are: view, query, filter, norm, stats, annotate, call, mpileup, index, sort, concat, merge, isec, consensus, reheader.`));
     // bowtie2 and bowtie2-build are wrapper scripts around these programs; like them, say that a wrapper made the call
     if(name==='bowtie2'){
       // these options are carried out by the wrapper script itself (it reads the aligner's output), which is not here
