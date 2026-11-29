@@ -3271,7 +3271,7 @@ Show a file in the Files tab (an HTML report, a table, a text).`
         `  bowtie2 ${v.bowtie2}           map reads:  bowtie2-build REF.fa INDEX   then   bowtie2 -x INDEX -1 R1.fastq -2 R2.fastq -S out.sam`,
         `  samtools ${v.samtools}           sort, index, view, flagstat, stats, depth, faidx …`,
         `  bcftools ${v.bcftools}           mpileup, call, view, filter, query, stats, norm, index … and 39 plugins (bcftools plugin -l)`,
-        `  bgzip, tabix (htslib ${v.htslib})   seqtk ${v.seqtk}   bedtools ${v.bedtools}   jq ${v.jq}`,
+        `  bgzip, tabix, htsfile (htslib ${v.htslib})   seqtk ${v.seqtk}   bedtools ${v.bedtools}   jq ${v.jq}`,
         '',
         'GNU text tools (WebAssembly):',
         `  cat head tail wc sort uniq cut tr tee paste join comm seq fold shuf md5sum date (coreutils ${v.coreutils})`,

@@ -1,0 +1,32 @@
+HTSlib 1.21 – bgzip, tabix and htsfile
+Licence: MIT/Expat and modified 3-clause BSD (LICENSE.htslib, Genome Research Ltd. and others), with the htscodecs inside
+HTSlib (MIT/Expat and modified BSD: LICENSE.htscodecs.md). Linked with zlib 1.3.1 (LICENSE.zlib), bzip2 1.0.8
+(BSD-style: LICENSE.bzip2) and the liblzma of XZ Utils 5.4.6, which is in the public domain (COPYING.xz, which also names
+the GPL and LGPL texts of the other parts of XZ Utils: COPYING.GPLv2.xz, COPYING.GPLv3.xz, COPYING.LGPLv2.1.xz – those
+parts are not built). The loader is Emscripten's runtime (MIT and NCSA: LICENSE.emscripten). Upstream source: the release
+archive of HTSlib 1.21 (https://github.com/samtools/htslib/releases/tag/1.21, SHA-256
+84b510e735f4963641f26fd88c8abdee81ff4cb62168310ae716636aac0f1823); those of the libraries, with their SHA-256, are
+listed in ../../../licenses/genomics-wasm-build/tools/hts/versions.lock.json. The change made to HTSlib:
+../../../licenses/genomics-wasm-build/tools/hts/htslib-portability-1.21.patch – bgzip's offsets and sizes in the
+uncompressed data (-b, -s) are 64-bit, as on Linux, where wasm32 would have 32 (README.md and PORTABILITY.md there).
+
+Compiled to WebAssembly by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit
+e6e8e11: its port of HTSlib's tools, tools/hts), with Emscripten 3.1.64, without threads, in the same build as
+../../samtools/1.21/ and ../../bcftools/1.21/ (described in ../../../licenses/genomics-wasm-build/). The six files of the
+three programs are used here as that project's script built them; built twice, they were the same byte for byte. Each
+command runs in a worker of its own (assets/js/threads-worker.mjs), in any page.
+
+In the workbench's terminal: bgzip -@ N and tabix -@ N (--threads N) are left out, with a note – these builds cannot start
+threads; they would say so, and go on with one. bgzip FILE removes FILE once it has written FILE.gz: also a read-only
+file of one's own, as on Linux, where that takes a folder one may write to – not a file of the example data. tabix and
+htsfile are given the files that their arguments name, with their index files. gzip, gunzip, zcat and zgrep are carried
+out by bgzip (and grep): several files one after the other, "gzip -c A B > AB.gz", "zcat A.gz B.gz"; "zcat -f" passes a
+file through that is not compressed. The page follows GNU gzip's rules for names (a file that has the suffix already is
+left alone, only a file with a suffix is decompressed, "gunzip NAME" means NAME.gz, -r goes through folders, -q) and gives
+the new file the permissions and the time of the old one. Options that bgzip has no counterpart for (-l, -S) are refused
+with a message. What gzip writes here is BGZF – a valid gzip file, which gunzip and zcat everywhere read, but not the
+bytes that GNU gzip writes.
+
+Checked against the same programs built natively from the same sources, unchanged (genomics-wasm's comparison, 62 of 62
+cases, bgzip, tabix and htsfile among them), and in the workbench, with the example data, together with samtools (see
+../../samtools/1.21/NOTICE.txt): the same files and output, byte for byte, and the same messages.

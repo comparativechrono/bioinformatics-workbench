@@ -273,7 +273,7 @@
     /* ---------- Mapping ---------- */
     {
       id: 'minimap2', toolId: `${TS}/iuc/minimap2/minimap2/2.22+galaxy0`, name: 'Map with minimap2', desc: 'A fast pairwise aligner for genomic and spliced nucleotide sequences', version: '2.22+galaxy0', section: 'Mapping', needs: 'minimap2',
-      requirements: [['minimap2', '2.22'], ['samtools', '1.17']],
+      requirements: [['minimap2', '2.22'], ['samtools', '1.21']],
       cite: ['minimap2_2018', 'samtools2009'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Use the following dataset as the reference sequence', ext: ['fasta'], nice: 'reference.fa' },
@@ -291,7 +291,7 @@
     },
     {
       id: 'bowtie2', toolId: `${TS}/devteam/bowtie2/bowtie2/2.4.2+galaxy0`, name: 'Bowtie2', desc: '- map reads against reference genome', version: '2.4.2+galaxy0', section: 'Mapping', needs: 'bowtie2',
-      requirements: [['bowtie2', '2.4.2'], ['samtools', '1.17']],
+      requirements: [['bowtie2', '2.4.2'], ['samtools', '1.21']],
       cite: ['bowtie2009', 'bowtie2_2012'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Select reference genome (from the history; it is indexed first)', ext: ['fasta'], nice: 'reference.fa' },
@@ -312,7 +312,7 @@
     },
     {
       id: 'bwa_mem', toolId: `${TS}/devteam/bwa/bwa_mem/0.7.19`, name: 'Map with BWA-MEM', desc: '- map medium and long reads (> 100 bp) against reference genome', version: '0.7.19', section: 'Mapping', needs: 'bwa',
-      requirements: [['bwa', '0.7.19'], ['samtools', '1.17']],
+      requirements: [['bwa', '0.7.19'], ['samtools', '1.21']],
       cite: ['bwa2009', 'bwasw2010', 'bwamem2013'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Use the following dataset as the reference sequence (from the history; it is indexed first)', ext: ['fasta'], nice: 'reference.fa' },
@@ -331,7 +331,7 @@
     },
     {
       id: 'hisat2', toolId: `${TS}/iuc/hisat2/hisat2/2.2.2+galaxy0`, name: 'HISAT2', desc: 'A fast and sensitive alignment program', version: '2.2.2+galaxy0', section: 'Mapping', needs: 'hisat2',
-      requirements: [['hisat2', '2.2.2'], ['samtools', '1.17']],
+      requirements: [['hisat2', '2.2.2'], ['samtools', '1.21']],
       cite: ['hisat2015', 'hisat2_2019'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Use a genome from history and build index (FASTA)', ext: ['fasta'], nice: 'genome.fa' },
@@ -354,7 +354,7 @@
     },
     {
       id: 'bwa_mem2', toolId: `${TS}/iuc/bwa_mem2/bwa_mem2/2.2.1+galaxy4`, name: 'Map with BWA-MEM2', desc: '- map medium and long reads (> 100 bp) against reference genome', version: '2.2.1+galaxy4', section: 'Mapping', needs: 'bwa-mem2',
-      requirements: [['bwa-mem2', '2.2.1'], ['samtools', '1.17']],
+      requirements: [['bwa-mem2', '2.2.1'], ['samtools', '1.21']],
       cite: ['bwa2009', 'bwasw2010', 'bwamem2013', 'bwamem2_2019'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Use the following dataset as the reference sequence (from the history; it is indexed first)', ext: ['fasta'], nice: 'reference.fa' },
@@ -374,7 +374,7 @@
     /* ---------- SAM/BAM ---------- */
     {
       id: 'samtools_flagstat', toolId: `${TS}/devteam/samtools_flagstat/samtools_flagstat/2.0.5`, name: 'Samtools flagstat', desc: 'tabulate descriptive stats for BAM datset', version: '2.0.5', section: 'SAM/BAM', needs: 'samtools',
-      requirements: [['samtools', '1.17']],
+      requirements: [['samtools', '1.21']],
       cite: ['samtools_bcftools2021', 'baq2011'],
       inputs: [{ name: 'input1', short: 'BAM', label: 'BAM File to Convert', ext: ['bam'], nice: 'input.bam' }],
       params: [],
@@ -384,7 +384,7 @@
     },
     {
       id: 'samtools_stats', toolId: `${TS}/devteam/samtools_stats/samtools_stats/2.0.5`, name: 'Samtools stats', desc: 'generate statistics for BAM dataset', version: '2.0.5', section: 'SAM/BAM', needs: 'samtools',
-      requirements: [['samtools', '1.17']],
+      requirements: [['samtools', '1.21']],
       cite: ['samtools_bcftools2021', 'baq2011'],
       inputs: [{ name: 'input', short: 'BAM', label: 'BAM file', ext: ['bam'], nice: 'input.bam' }],
       params: [],
@@ -394,7 +394,7 @@
     },
     {
       id: 'samtools_idxstats', toolId: `${TS}/devteam/samtools_idxstats/samtools_idxstats/2.0.4`, name: 'Samtools idxstats', desc: 'reports stats of the BAM index file', version: '2.0.4', section: 'SAM/BAM', needs: 'samtools',
-      requirements: [['samtools', '1.17']],
+      requirements: [['samtools', '1.21']],
       cite: ['samtools_bcftools2021', 'baq2011'],
       inputs: [{ name: 'input', short: 'BAM', label: 'BAM file', ext: ['bam'], nice: 'input.bam' }],
       params: [],
@@ -404,7 +404,7 @@
     },
     {
       id: 'samtools_depth', toolId: `${TS}/iuc/samtools_depth/samtools_depth/1.17`, name: 'Samtools depth', desc: 'compute the depth at each position or region', version: '1.17', section: 'SAM/BAM', needs: 'samtools',
-      requirements: [['samtools', '1.17']],
+      requirements: [['samtools', '1.21']],
       cite: ['samtools_bcftools2021', 'baq2011'],
       inputs: [{ name: 'input', short: 'BAM', label: 'BAM file', ext: ['bam'], nice: 'input.bam' }],
       params: [
@@ -417,7 +417,7 @@
     },
     {
       id: 'samtools_view', toolId: `${TS}/iuc/samtools_view/samtools_view/1.17+galaxy0`, name: 'Samtools view', desc: '- reformat, filter, or subsample SAM, BAM or CRAM', version: '1.17+galaxy0', section: 'SAM/BAM', needs: 'samtools',
-      requirements: [['samtools', '1.17']],
+      requirements: [['samtools', '1.21']],
       cite: ['samtools_bcftools2021', 'baq2011'],
       inputs: [{ name: 'input', short: 'BAM', label: 'SAM/BAM/CRAM data set', ext: ['bam', 'sam'], nice: (d) => 'input.' + DOWNLOAD_EXT[d.ext] }],
       params: [
@@ -761,7 +761,7 @@
     },
     {
       id: 'freebayes', toolId: `${TS}/devteam/freebayes/freebayes/1.3.6+galaxy0`, name: 'FreeBayes', desc: 'bayesian genetic variant detector', version: '1.3.6+galaxy0', section: 'Variant calling', needs: 'freebayes',
-      requirements: [['freebayes', '1.3.6'], ['samtools', '1.17']],
+      requirements: [['freebayes', '1.3.6'], ['samtools', '1.21']],
       cite: ['freebayes2012'],
       inputs: [
         { name: 'reference', short: 'reference', label: 'Choose the source for the reference genome: use a genome from the history', ext: ['fasta'], nice: 'ref.fa' },
@@ -783,7 +783,7 @@
     },
     {
       id: 'lofreq_indelqual', toolId: `${TS}/iuc/lofreq_indelqual/lofreq_indelqual/2.1.5+galaxy1`, name: 'Insert indel qualities', desc: 'into a BAM file', version: '2.1.5+galaxy1', section: 'Variant calling', needs: 'lofreq',
-      requirements: [['lofreq', '2.1.5'], ['samtools', '1.17']],
+      requirements: [['lofreq', '2.1.5'], ['samtools', '1.21']],
       cite: ['lofreq2012', 'dindel2011'],
       inputs: [
         { name: 'reads', short: 'BAM', label: 'Reads (BAM)', ext: ['bam'], nice: 'reads.bam' },
@@ -801,7 +801,7 @@
     },
     {
       id: 'lofreq_call', toolId: `${TS}/iuc/lofreq_call/lofreq_call/2.1.5+galaxy3`, name: 'Call variants', desc: 'with LoFreq', version: '2.1.5+galaxy3', section: 'Variant calling', needs: 'lofreq',
-      requirements: [['lofreq', '2.1.5'], ['samtools', '1.17']],
+      requirements: [['lofreq', '2.1.5'], ['samtools', '1.21']],
       cite: ['lofreq2012'],
       inputs: [
         { name: 'reads', short: 'BAM', label: 'Input reads in BAM format', ext: ['bam'], nice: 'reads.bam' },
@@ -823,7 +823,7 @@
     },
     {
       id: 'strelka_somatic', toolId: `${TS}/iuc/strelka_somatic/strelka_somatic/2.9.10+galaxy0`, name: 'Strelka Somatic', desc: 'small variant caller for somatic variation in tumor/normal sample pairs', version: '2.9.10+galaxy0', section: 'Variant calling', needs: 'configureStrelkaSomaticWorkflow.py',
-      requirements: [['strelka', '2.9.10'], ['samtools', '1.17'], ['htslib', '1.17']],
+      requirements: [['strelka', '2.9.10'], ['samtools', '1.21'], ['htslib', '1.21']],
       cite: ['strelka2_2018'],
       inputs: [
         { name: 'normalBam', short: 'normal', label: 'Select normal sample file (BAM)', ext: ['bam'], nice: 'input_normal.bam', pick: /normal/i },
@@ -858,7 +858,7 @@
        writes BCF, as Delly does, and – unless asked not to – the same calls as VCF, which can be read here. ---------- */
     {
       id: 'delly_sr', toolId: 'delly_sr_workbench', name: 'Delly sr', desc: 'discover and genotype structural variants in short paired reads', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.21'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'sample', label: 'Select input file (BAM, sorted by position)', ext: ['bam'], nice: 'input_0.bam' },
@@ -887,7 +887,7 @@
     },
     {
       id: 'delly_lr', toolId: 'delly_lr_workbench', name: 'Delly lr', desc: 'discover and genotype structural variants in long reads', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.21'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'sample', label: 'Select input file (BAM of long reads, sorted by position)', ext: ['bam'], nice: 'input_0.bam' },
@@ -919,7 +919,7 @@
     },
     {
       id: 'delly_asm', toolId: 'delly_asm_workbench', name: 'Delly asm', desc: 'structural variants of genome assemblies aligned to a reference', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.21'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'assembly', label: 'Select the assembly aligned to the reference (BAM, sorted by position; in diploid mode: haplotype 1)', ext: ['bam'], nice: 'input_0.bam' },
@@ -950,7 +950,7 @@
     },
     {
       id: 'delly_cnv', toolId: 'delly_cnv_workbench', name: 'Delly cnv', desc: 'discover and genotype copy-number variants', version: '2.8.2', section: 'Structural variants', needs: 'delly',
-      requirements: [['delly', '2.8.2'], ['samtools', '1.17'], ['bcftools', '1.21']],
+      requirements: [['delly', '2.8.2'], ['samtools', '1.21'], ['bcftools', '1.21']],
       cite: ['delly2012'],
       inputs: [
         { name: 'input', short: 'sample', label: 'Select input file (BAM of a whole genome, sorted by position)', ext: ['bam'], nice: 'input.bam' },

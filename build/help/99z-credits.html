@@ -1,4 +1,4 @@
-<!-- id: h-credits | title: Credits and licences | group: Reference | summary: The software and data the workbench is built from | keys: credits licences licenses copyright open source cytoscape.js cytoscape fcose dagre string intact ndex karate zachary biowasm genomics-wasm featurecounts subread salmon kallisto stringtie mosdepth bwa-mem2 cutadapt dnaio xopen kraken2 bracken bustools croaring eigen macs3 macs hmmlearn hmmratac numpy scipy scikit-learn pandas h5py anndata ctcf chip-seq atac-seq plink plink2 libdeflate zstd 1000 genomes prodigal hmmer easel libdivsufsort pfam dfam kb_python lofreq somaticsniper strelka strelka2 boost hcc1395 seqc2 pyodide webr igv ngl codemirror marked dompurify jszip viz graphviz gpl mit data sources cite citation delly boost htslib edlib arfer bzip2 xz liblzma minigraph klib mitochondrial pangenome -->
+<!-- id: h-credits | title: Credits and licences | group: Reference | summary: The software and data the workbench is built from | keys: credits licences licenses copyright open source cytoscape.js cytoscape fcose dagre string intact ndex karate zachary biowasm genomics-wasm samtools htslib bgzip tabix htsfile lz4 featurecounts subread salmon kallisto stringtie mosdepth bwa-mem2 cutadapt dnaio xopen kraken2 bracken bustools croaring eigen macs3 macs hmmlearn hmmratac numpy scipy scikit-learn pandas h5py anndata ctcf chip-seq atac-seq plink plink2 libdeflate zstd 1000 genomes prodigal hmmer easel libdivsufsort pfam dfam kb_python lofreq somaticsniper strelka strelka2 boost hcc1395 seqc2 pyodide webr igv ngl codemirror marked dompurify jszip viz graphviz gpl mit data sources cite citation delly boost htslib edlib arfer bzip2 xz liblzma minigraph klib mitochondrial pangenome -->
 <h1><!--ICON:book-->Credits and licences</h1>
 <p class="lede">The workbench is built from open-source software and open data, each under its own licence. The full list, with the licence texts and the source code of the GPL programs, is in <a href="THIRD_PARTY.md" target="_blank" rel="noopener">THIRD_PARTY.md</a> and the folder <code>assets/vendor/licenses/</code> of the site.</p>
 
@@ -6,7 +6,7 @@
 <table>
 <tr><th>Component</th><th>Licence</th></tr>
 <tr><td>Biowasm and Aioli (Robert Aboukhalil) – the WebAssembly builds of most programs, and the runner</td><td>MIT</td></tr>
-<tr><td>fastp, seqtk, wgsim, minimap2, SAMtools, HTSlib, bedtools, LASTZ, jq</td><td>MIT (HTSlib also modified BSD)</td></tr>
+<tr><td>fastp, seqtk, wgsim, minimap2, bedtools, LASTZ, jq</td><td>MIT</td></tr>
 <tr><td>gffread (with GCLib)</td><td>MIT (GCLib: Artistic 2.0)</td></tr>
 <tr><td>Bowtie 2, Kalign</td><td>GNU GPL 3</td></tr>
 <tr><td>BWA, HISAT2 – compiled for the browser by the genomics-wasm project</td><td>GNU GPL 3</td></tr>
@@ -27,6 +27,7 @@
 <tr><td>PLINK 2 (Shaun Purcell, Christopher Chang, Benjamin Demaille and others; with libdeflate, zstd, SIMDe, SFMT, QD and zlib) – compiled for the browser by the genomics-wasm project</td><td>GNU GPL 3 or later (its library parts also LGPL 3 or later; libdeflate and SIMDe MIT, zstd BSD, SFMT and QD BSD-style, zlib its own)</td></tr>
 <tr><td>Delly (Tobias Rausch and others, EMBL; with code from Edlib and arfer, HTSlib 1.21 with htscodecs, Boost 1.87.0, zlib, bzip2 and the liblzma of XZ Utils) – compiled for the browser by the genomics-wasm project</td><td>BSD 3-Clause (Edlib and arfer MIT; HTSlib MIT and modified BSD; Boost Software Licence 1.0; zlib its own; bzip2 BSD-style; liblzma public domain)</td></tr>
 <tr><td>minigraph (Heng Li and others; with klib and zlib) – compiled for the browser by the genomics-wasm project</td><td>MIT (zlib its own)</td></tr>
+<tr><td>SAMtools (Genome Research Ltd.; with the LZ4 library, HTSlib 1.21 with htscodecs, zlib, bzip2 and the liblzma of XZ Utils) and HTSlib's own programs, bgzip, tabix and htsfile – compiled for the browser by the genomics-wasm project</td><td>MIT/Expat (LZ4 BSD 2-Clause; HTSlib also modified BSD, htscodecs BSD; zlib its own; bzip2 BSD-style; liblzma public domain)</td></tr>
 <tr><td>BCFtools (Petr Danecek and others, Genome Research Ltd.; with its 39 plugins, code from Edlib, HTSlib 1.21 with htscodecs, zlib, bzip2 and the liblzma of XZ Utils) – compiled for the browser by the genomics-wasm project</td><td>MIT/Expat (Edlib MIT; HTSlib also modified BSD, htscodecs BSD; zlib its own; bzip2 BSD-style; liblzma public domain)</td></tr>
 <tr><td>FastTree</td><td>GNU GPL 2 or later</td></tr>
 <tr><td>MUSCLE 3.8, seq-align</td><td>public domain</td></tr>

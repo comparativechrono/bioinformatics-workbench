@@ -165,17 +165,11 @@ change, and can check a file, is ../licenses/local-patches/fix-day-of-year.py.
 
 What the page does around the programs (assets/js/tools-wasm.js) – not changes to the programs
 -----------------------------------------------------------------------------------------------
-- Thread options are taken out, with a note in the terminal: samtools -@/--threads, minimap2 -t,
-  bgzip -@/--threads. In a browser tab these builds have one thread, and
-  asked for more they stop or abort. (fastp and bowtie2 take the option and use one thread.)
+- Thread options are taken out, with a note in the terminal: minimap2 -t. In a browser tab these
+  builds have one thread, and asked for more they stop or abort. (fastp and bowtie2 take the
+  option and use one thread.)
 - bowtie2 and bowtie2-build call the programs with "--wrapper basic-0", as Bowtie 2's wrapper
   scripts do; the wrapper-only options --un/--al… are refused with an explanation.
-- gzip, gunzip, zcat, zgrep are carried out by bgzip (and grep): several files one after the
-  other, "gzip -c A B > AB.gz", "zcat A.gz B.gz"; "zcat -f" passes a file through that is not
-  compressed. The page follows GNU gzip's rules for names (a file that has the suffix already
-  is left alone, only a file with a suffix is decompressed, "gunzip NAME" means NAME.gz, -r
-  goes through folders, -q) and gives the new file the permissions and the time of the old
-  one. Options that bgzip has no counterpart for (-l, -S) are refused with a message.
 - cat is told when one of its input files is the file it writes to ("cat a b >> a",
   "cat a b > b"): it says "input file is output file", leaves that file out and ends with
   status 1, as GNU cat does. (The page checks this; the program cannot see that two names in the
@@ -213,14 +207,12 @@ What the page does around the programs (assets/js/tools-wasm.js) – not changes
   script is perl, which is not here): the index is looked for first – "(ERR): "NAME" does not
   exist or is not a Bowtie 2 index", "Exiting now ...", status 255 –, and a failure of the
   aligner is followed by "(ERR): bowtie2-align exited with value N".
-- samtools: "view -s SEED.FRACTION" with a seed other than 0 gets a note (the reads that are
-  kept are not those that samtools keeps on Linux: the seed goes through the C library's
-  rand(), and musl's is not glibc's); "reheader -c COMMAND" is refused with an explanation (a
-  program cannot start a program here); "tview" is refused unless it is given -d T or -d H
-  (text or HTML: no terminal needed).
 - Whether what a program printed is shown in the terminal, or only announced ("Binary output:
   N bytes"), is decided by what was printed, not by the options alone: "samtools view -c -b"
-  prints a count.
+  prints a count. (SAMtools, bcftools, bgzip, tabix and htsfile are the genomics-wasm project's
+  builds now – ../genomics-wasm/samtools/1.21/, htslib/1.21/ and bcftools/1.21/ – and their
+  NOTICE.txt files describe what the page does around them, including gzip, gunzip, zcat and
+  zgrep, which bgzip carries out.)
 - The time of a folder: when a program made, renamed or removed a name in a folder, the page
   takes the folder's new time from the shared file system (and sets it itself for what its own
   commands do) – "ls -td run_* | head -n 1", "find -newer", "[ dir -nt file ]".

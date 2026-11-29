@@ -58,13 +58,11 @@ fasttree/2.1.11               GNU GPL version 2 or later
 gawk/5.1.0                    GNU GPL version 3 or later
 gffread/0.12.7                MIT; with GCLib (Artistic License 2.0)
 grep/3.7                      GNU GPL version 3 or later
-htslib/1.17 (bgzip, tabix)    MIT/Expat, modified 3-clause BSD
 jq/1.7                        MIT (and others, see its COPYING); with Oniguruma (2-clause BSD)
 kalign/3.3.1                  GNU GPL version 3
 lastz/1.04.52                 MIT
 minimap2/2.22                 MIT
 muscle/3.8.1551               public domain
-samtools/1.17                 MIT/Expat
 sed/4.8                       GNU GPL version 3 or later
 seq-align/2017.10.18          public domain (the Unlicense): needleman_wunsch, smith_waterman, lcs
 seqtk/1.4                     MIT

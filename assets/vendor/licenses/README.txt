@@ -25,7 +25,9 @@ source-archives.json           where each archive came from, its size and SHA-25
 biowasm-build/                 the Biowasm recipes (scripts and patches) with which the programs
                                  other than Bowtie 2, diff, cmp and the grep for "grep -P" were
                                  compiled – one pinned commit (among them kalign, MUSCLE, FastTree,
-                                 seq-align, wgsim, gffread and lastz)
+                                 seq-align, wgsim, gffread and lastz; those of bcftools, samtools and
+                                 htslib are of the Biowasm builds that the site used until 29 November
+                                 2026, when the genomics-wasm project's took their place)
 biowasm-build-manifest.json    the list of those files, with their addresses and SHA-256
 bowtie2-build/                 how the two Bowtie 2 programs were compiled for the course:
                                  patch, build script, instructions
@@ -36,7 +38,8 @@ grep-perl-build/               how GNU grep 3.11 with PCRE2 10.42 ("grep -P") wa
 genomics-wasm-build/           how BWA, BWA-MEM2, HISAT2, FreeBayes, featureCounts, StringTie,
                                  kallisto, Salmon, mosdepth, Cutadapt, MACS3, LoFreq, SomaticSniper,
                                  Strelka2, Kraken2, Bracken, Prodigal, HMMER, bustools, PLINK 2, Delly,
-                                 minigraph and BCFtools were compiled (the recipes of the genomics-wasm
+                                 minigraph, SAMtools, BCFtools and HTSlib's bgzip, tabix and htsfile
+                                 were compiled (the recipes of the genomics-wasm
                                  project: scripts, patches, the files that replace upstream ones,
                                  lock files with the SHA-256 of every source archive),
                                  how they were linked for this site's runner (workbench/relink-*.sh),

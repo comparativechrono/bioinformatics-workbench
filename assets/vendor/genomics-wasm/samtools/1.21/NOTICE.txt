@@ -1,0 +1,47 @@
+SAMtools 1.21 – samtools
+Licence: MIT/Expat (LICENSE.samtools, Genome Research Ltd.); the LZ4 code in it, which samtools uses for some of its
+temporary files, is under the 2-clause BSD licence (LICENSE.lz4, Yann Collet). It is linked with HTSlib 1.21 and the
+htscodecs inside it (MIT/Expat and modified BSD: LICENSE.htslib, LICENSE.htscodecs.md), zlib 1.3.1 (LICENSE.zlib),
+bzip2 1.0.8 (BSD-style: LICENSE.bzip2) and the liblzma of XZ Utils 5.4.6, which is in the public domain (COPYING.xz,
+which also names the GPL and LGPL texts of the other parts of XZ Utils: COPYING.GPLv2.xz, COPYING.GPLv3.xz,
+COPYING.LGPLv2.1.xz – those parts, its command-line tools and scripts, are not built). The loader is Emscripten's
+runtime (MIT and NCSA: LICENSE.emscripten). Upstream source: the release archives of SAMtools 1.21
+(https://github.com/samtools/samtools/releases/tag/1.21, SHA-256
+05724b083a6b6f0305fcae5243a056cc36cf826309c3cb9347a6b89ee3fc5ada) and HTSlib 1.21
+(https://github.com/samtools/htslib/releases/tag/1.21, SHA-256
+84b510e735f4963641f26fd88c8abdee81ff4cb62168310ae716636aac0f1823); those of the libraries, with their SHA-256, are
+listed in ../../../licenses/genomics-wasm-build/tools/hts/versions.lock.json. The changes made to SAMtools and HTSlib:
+../../../licenses/genomics-wasm-build/tools/hts/samtools-portability-1.21.patch and htslib-portability-1.21.patch,
+explained in README.md and PORTABILITY.md there.
+
+Compiled to WebAssembly by the genomics-wasm project (https://github.com/comparativechrono/genomics-wasm, commit
+e6e8e11: its port of HTSlib's tools, tools/hts), with Emscripten 3.1.64, without threads, in the same build as
+../../htslib/1.21/ (bgzip, tabix, htsfile) and ../../bcftools/1.21/. samtools.mjs and samtools.wasm are used here as that
+project's script built them; samtools --version prints the folders that SAMtools and HTSlib were configured with, so the
+build ran in a checkout at /genomics-wasm, with the build folder build/hts/00000000000000000000000000000000 (see
+../../../licenses/genomics-wasm-build/). Built twice, they were the same byte for byte. The port: samtools markdup keeps
+the coordinates of optical duplicates, its counts and its estimate of the size of the library in 64 bits, and samtools
+view reads the seed of -s over its whole range, as on Linux – the type they used, long, has 32 bits in wasm32 and 64 on
+Linux (samtools-portability-1.21.patch); in HTSlib, bgzip's offsets and sizes in the uncompressed data are 64-bit
+(htslib-portability-1.21.patch). The rest of SAMtools and HTSlib is unchanged. Each command runs in a worker of its own
+(assets/js/threads-worker.mjs), in any page: samtools needs no cross-origin isolation. Its memory can grow to 2 GB, and
+the files it reads and writes are in that memory too.
+
+In the workbench's terminal: -@ N and --threads N are left out, with a note (asked for threads, this build stops). samtools
+is given the files that its arguments name, with their index files (.bai, .csi, .crai, .fai, .gzi), and the files that
+other files name: the lists of merge -b, cat -b, mpileup -b, coverage -b, depth -f and samples -F, the file of view -N
+and -R written ^FILE, the FILE of -D TAG:FILE, a reference named inside a format option (-O cram,reference=REF.fa), and
+the reference that a CRAM file names in its header (@SQ … UR:), which HTSlib reads when no reference is given
+(assets/js/tools-wasm.js: samtoolsListed, cramHeader). tview needs -d T or -d H (text or HTML), as there is no screen
+here for it to draw on; reheader -c is refused with an explanation (it starts another program, which a web page cannot
+do). view -s SEED.FRACTION with a seed other than 0 gets a note: samtools turns the seed into a random number with the C
+library's rand(), and the C library of WebAssembly (musl) gives other numbers than that of Linux (glibc), so other reads
+are kept – about as many. With the seed 0 they are the same. Not here: files on the internet (HTSlib was built without
+libcurl).
+
+Checked against SAMtools 1.21 built natively from the same sources (genomics-wasm's comparison: 62 of 62 cases in Node.js
+22 and in Chromium, the samtools commands among them, against the unchanged native programs and the native programs with
+the port's changes), and in the workbench, against the unchanged native program, with the example data: every command
+of the help pages that runs samtools, bgzip, tabix or htsfile, and every samtools command besides – 154 command lines, in
+an ordinary page and cross-origin isolated –, and the Galaxy tools that run samtools: the same files and output, byte
+for byte, and the same messages.

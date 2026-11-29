@@ -1,4 +1,4 @@
-<!-- id: h-variants | title: Variant calling | group: Terminal and programs | summary: bcftools mpileup, call, filter, query; FreeBayes; bgzip, tabix | keys: variants snp indel mnp vcf bcf bcftools mpileup call filter view query stats norm isec freebayes haplotype bgzip tabix genotype calling plugins -->
+<!-- id: h-variants | title: Variant calling | group: Terminal and programs | summary: bcftools mpileup, call, filter, query; FreeBayes; bgzip, tabix | keys: variants snp indel mnp vcf bcf bcftools mpileup call filter view query stats norm isec freebayes haplotype bgzip tabix htsfile bgzf genotype calling plugins -->
 <h1><!--ICON:tag-->Variant calling</h1>
 <p class="lede"><b>bcftools</b> finds the positions where the reads differ from the reference, decides the genotypes, filters the calls and turns VCF files into tables. <b>FreeBayes</b> is a second caller, which looks at haplotypes rather than single positions. <b>bgzip</b> and <b>tabix</b> compress and index the VCF files.</p>
 <p>The examples work in a folder of your own: <button class="do" type="button" data-term-run="mkdir -p ~/variants && cd ~/variants">mkdir -p ~/variants &amp;&amp; cd ~/variants</button></p>
@@ -48,6 +48,8 @@ bcftools isec -C -w1 filtered.vcf.gz freebayes.filtered.vcf.gz | grep -v "^#" | 
 bgzip -c plain.vcf > again.vcf.gz
 tabix -p vcf again.vcf.gz
 tabix again.vcf.gz human_CYP2C19:11000-12000 | cut -f 1-5</code></pre>
+<p><code>htsfile</code> says what kind of file each one is, and how it is compressed – BGZF, which tabix can index, or plain gzip, which it cannot:</p>
+<pre class="code" data-run="term"><code>htsfile plain.vcf again.vcf.gz mapped.bam</code></pre>
 <p>Also useful: <code>bcftools norm</code> (normalise indels against the reference), <code>bcftools isec</code> (compare two call sets), <code>bcftools annotate</code>. <code>bcftools COMMAND --help</code> lists the options of a command. bcftools also has 39 plugins (<code>bcftools +NAME</code>) – allele frequencies and Hardy–Weinberg tests by population, pruning by linkage disequilibrium, the annotations of VEP, the genotypes of families: see <a href="#h-bcftools-plugins">bcftools plugins</a>.</p>
 <p><code>igv filtered.vcf.gz mapped.bam</code> shows the calls next to the reads in the <a href="#h-genome">Genome browser</a>.</p>
 <p>Variants of a tumour that its matched normal sample does not have – somatic variants – need callers that compare the two: see <a href="#h-somatic">Somatic variants</a>. One of them, <code>lofreq call</code>, also calls the variants of a single sample at low frequencies, as in a virus population.</p>

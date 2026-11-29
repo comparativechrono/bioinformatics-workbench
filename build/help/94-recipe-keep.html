@@ -48,20 +48,18 @@ echo "minimap2 $(minimap2 --version)"</code></pre>
   <li><b>The programs</b> of <code>%%bash</code> cells – with conda, from Bioconda, in the versions used here (or the nearest ones Bioconda has):</li>
 </ul>
 <pre class="code"><code>conda create -n workbench -c conda-forge -c bioconda \
-    samtools=1.17 minimap2=2.22 bowtie2=2.4.2 fastp=0.20.1 \
+    samtools=1.21 bcftools=1.21 htslib=1.21 minimap2=2.22 bowtie2=2.4.2 fastp=0.20.1 \
+    freebayes=1.3.6 lofreq=2.1.5 somatic-sniper=1.0.5.0 \
     seqtk=1.4 bedtools=2.31.0 kalign3=3.3.2 muscle=3.8.1551 fasttree=2.1.11
-conda create -n workbench-bcftools -c conda-forge -c bioconda bcftools=1.21
-conda create -n workbench-freebayes -c conda-forge -c bioconda freebayes=1.3.6
-conda create -n workbench-bwa -c conda-forge -c bioconda bwa=0.7.19 bwa-mem2=2.2.1 hisat2=2.2.2 samtools
+conda create -n workbench-bwa -c conda-forge -c bioconda bwa=0.7.19 bwa-mem2=2.2.1 hisat2=2.2.2 samtools=1.21 htslib=1.21
 conda create -n workbench-rnaseq -c conda-forge -c bioconda subread=2.1.1 kallisto=0.52.0 salmon=2.8.0
 conda create -n workbench-stringtie -c conda-forge -c bioconda stringtie=3.0.3
 conda create -n workbench-mosdepth -c conda-forge -c bioconda mosdepth=0.3.14
 conda create -n workbench-cutadapt -c conda-forge -c bioconda cutadapt=5.2
-conda create -n workbench-somatic -c conda-forge -c bioconda lofreq=2.1.5 somatic-sniper=1.0.5.0
 conda create -n workbench-strelka -c conda-forge -c bioconda strelka=2.9.10
 conda create -n workbench-meta -c conda-forge -c bioconda kraken2=2.17.2 bracken=3.1
 conda create -n workbench-annotation -c conda-forge -c bioconda prodigal=2.6.3 hmmer=3.4 bustools=0.45.1
 conda create -n workbench-sv -c conda-forge -c bioconda delly=2.8.2 minigraph=0.21
 conda activate workbench</code></pre>
-<p>bcftools 1.21 needs a newer htslib than samtools 1.17, so it has an environment of its own (Bioconda's bcftools has all its plugins, as here); Bioconda's BWA 0.7.19 needs a newer zlib than samtools 1.17 and FreeBayes 1.3.6, so it goes with a current samtools. featureCounts is in the package <code>subread</code>. StringTie 3.0.3 and mosdepth 0.3.14 each need their own newer HTSlib, and so an environment each. Cutadapt 5.2 needs Python 3.13, where Bowtie 2 2.4.2 needs Python 3.9 or older; LoFreq 2.1.5 needs samtools 1.24 or newer; Strelka 2.9.10 needs Python 2.7 – so each has an environment of its own. Kraken2 and Bracken share one (Kraken2 2.17.2 needs zlib 1.3.2 or newer); a Kraken2 database is not in the package – build one, or download a ready-made one. Prodigal, HMMER and bustools share one too; on a computer HMMER reads <code>.gz</code> files and uses several cores (<code>--cpu</code>). Bioconda's Delly 2.8.2 is built with HTSlib 1.24 and samtools 1.17 needs HTSlib 1.17, so Delly has an environment of its own, with minigraph; on a computer both run on several threads (<code>delly sr --threads</code>, <code>minigraph -t</code>). Bioconda has no Kalign 3.3.1; 3.3.2 is the nearest.</p>
+<p>samtools and bcftools are 1.21 with HTSlib 1.21, as in the workbench (Bioconda's bcftools has all its plugins too), and FreeBayes, LoFreq and SomaticSniper share their environment. Bioconda's BWA 0.7.19 needs a newer zlib than the older programs of the first environment (minimap2 2.22, Bowtie 2 2.4.2, fastp 0.20.1, bedtools 2.31.0), so it has an environment of its own, with BWA-MEM2, HISAT2 and samtools 1.21. featureCounts is in the package <code>subread</code>. StringTie 3.0.3 and mosdepth 0.3.14 each need their own newer HTSlib, and so an environment each. Cutadapt 5.2 needs Python 3.13, where Bowtie 2 2.4.2 needs Python 3.9 or older, and Strelka 2.9.10 needs Python 2.7 – so each has an environment of its own. Kraken2 and Bracken share one (Kraken2 2.17.2 needs zlib 1.3.2 or newer); a Kraken2 database is not in the package – build one, or download a ready-made one. Prodigal, HMMER and bustools share one too; on a computer HMMER reads <code>.gz</code> files and uses several cores (<code>--cpu</code>). Bioconda's Delly 2.8.2 is built with HTSlib 1.24, which needs a newer zlib than the older programs of the first environment, so Delly has an environment of its own, with minigraph; on a computer both run on several threads (<code>delly sr --threads</code>, <code>minigraph -t</code>). Bioconda has no Kalign 3.3.1; 3.3.2 is the nearest.</p>
 <p>Lines that only the workbench understands – <code>igv</code>, <code>open</code>, <code>download</code> – do nothing useful elsewhere: leave them out.</p>
